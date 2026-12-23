@@ -1,4 +1,4 @@
-import type { MoopressConfig } from 'moopress'
+import type { Config } from 'moopress'
 
 export default {
   analytics: {
@@ -7,4 +7,4 @@ export default {
     },
   },
   banner: 'This plugin is an example of a Moopress site.',
-} satisfies MoopressConfig
+} satisfies Config

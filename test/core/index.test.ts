@@ -2,13 +2,13 @@ import { expectTypeOf, describe, expect, it } from 'vitest'
 
 import type {
   SocialLinksOptions,
-  MoopressConfig,
   PreviewOptions,
   DevelopOptions,
   AuthorOptions,
   FathomOptions,
   BuildOptions,
   BuildResult,
+  Config,
   Server,
 } from '../../core/index'
 
@@ -29,15 +29,15 @@ describe('moopress', () => {
   })
 
   it('exports the types of the configuration and the commands', () => {
-    expectTypeOf<MoopressConfig['author']>().toEqualTypeOf<
+    expectTypeOf<Config['author']>().toEqualTypeOf<
       AuthorOptions | undefined | string | false
     >()
-    expectTypeOf<MoopressConfig['socialLinks']>().toEqualTypeOf<
+    expectTypeOf<Config['socialLinks']>().toEqualTypeOf<
       SocialLinksOptions | undefined | false
     >()
-    expectTypeOf<
-      NonNullable<MoopressConfig['analytics']>['fathom']
-    >().toEqualTypeOf<FathomOptions | undefined>()
+    expectTypeOf<NonNullable<Config['analytics']>['fathom']>().toEqualTypeOf<
+      FathomOptions | undefined
+    >()
     expectTypeOf(build).parameter(0).toEqualTypeOf<BuildOptions | undefined>()
     expectTypeOf(build).returns.resolves.toEqualTypeOf<BuildResult>()
     expectTypeOf(develop)

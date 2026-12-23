@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
 
-import type { MoopressConfig } from './types'
+import type { Config } from './types'
 
 import { createLoadError } from './create-load-error'
 import { findConfigFile } from './find-config-file'
@@ -14,14 +14,14 @@ import { validateConfig } from './validate-config'
  */
 export interface LoadedConfig {
   /**
-   * Configuration, empty without a file.
-   */
-  config: MoopressConfig
-
-  /**
    * Absolute path of the configuration file, or null without one.
    */
   file: string | null
+
+  /**
+   * Configuration, empty without a file.
+   */
+  config: Config
 }
 
 /**

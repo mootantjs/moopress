@@ -1,4 +1,4 @@
-import type { MoopressConfig } from './types'
+import type { Config } from './types'
 
 import { getAuthorName, parseAuthor } from '../project/parse-author'
 import { isUrl } from '../project/is-url'
@@ -66,7 +66,7 @@ const WEB_PROTOCOLS = ['https:', 'http:'] as const
  * @returns The configuration.
  * @throws {Error} When an option is unknown or has the wrong type or value.
  */
-export function validateConfig(value: unknown, source: string): MoopressConfig {
+export function validateConfig(value: unknown, source: string): Config {
   if (!isPlainObject(value)) {
     throw new Error(
       `${source}: the default export must be a plain object with the options, such as export default { title: 'React Plugin' }.`,

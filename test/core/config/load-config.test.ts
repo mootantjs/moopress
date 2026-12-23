@@ -53,7 +53,7 @@ describe('loadConfig', () => {
   it.each([
     [
       'moopress.config.ts',
-      "import type { MoopressConfig } from 'moopress'\n\nexport default { title: 'Docs' } satisfies MoopressConfig\n",
+      "import type { Config } from 'moopress'\n\nexport default { title: 'Docs' } satisfies Config\n",
     ],
     ['moopress.config.mts', "export default { title: 'Docs' as string }\n"],
     ['moopress.config.js', "export default { title: 'Docs' }\n"],
@@ -157,11 +157,11 @@ describe('loadConfig', () => {
   it('strips the types of a TypeScript file', async () => {
     await writeFiles(directory, {
       'moopress.config.ts': [
-        "import type { MoopressConfig } from 'moopress'",
+        "import type { Config } from 'moopress'",
         '',
         "let title: string = 'Docs'",
         '',
-        'export default { title } satisfies MoopressConfig',
+        'export default { title } satisfies Config',
         '',
       ].join('\n'),
       'package.json': { type: 'module' },

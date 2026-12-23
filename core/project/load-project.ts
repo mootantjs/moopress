@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import type { PackageInfo, Project, License, Author } from './types'
 import type { LoadProjectOptions } from './load-project-options'
-import type { MoopressConfig } from '../config/types'
+import type { Config } from '../config/types'
 
 import {
   CONTRIBUTING_NAMES,
@@ -150,7 +150,7 @@ export async function loadProject(
  * @returns `author` of the configuration, else of `package.json`, or null.
  */
 function resolveAuthor(
-  config: MoopressConfig,
+  config: Config,
   packageInfo: PackageInfo,
 ): Author | null {
   let configured = config.author

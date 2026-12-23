@@ -1,4 +1,4 @@
-import type { MoopressConfig } from './config/types'
+import type { Config } from './config/types'
 
 /**
  * Declares the configuration of a site with type checking and editor hints.
@@ -18,6 +18,6 @@ import type { MoopressConfig } from './config/types'
  * @param config - Configuration of the site.
  * @returns The same configuration.
  */
-export function defineConfig(config: MoopressConfig): MoopressConfig {
+export function defineConfig(config: Config): Config {
   return config
 }

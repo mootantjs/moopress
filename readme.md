@@ -369,7 +369,7 @@ await server.stop()
 The options match those of the command line, and every one is optional. Relative
 paths are relative to the current directory when the function is called. The
 package also exports the types of the options, such as `BuildOptions`, and the
-type of the configuration, `MoopressConfig`.
+type of the configuration, `Config`.
 
 Builds in one process run one after another. In several processes, run one build
 of a plugin at a time, since they share its `.moopress`. While `develop()` runs,

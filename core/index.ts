@@ -1,8 +1,8 @@
 export type {
   SocialLinksOptions,
-  MoopressConfig,
   AuthorOptions,
   FathomOptions,
+  Config,
 } from './config/types'
 export type { BuildOptions, BuildResult } from './commands/build'
 export type { DevelopOptions } from './commands/develop'

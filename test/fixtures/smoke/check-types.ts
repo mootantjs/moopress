@@ -2,11 +2,11 @@ import type {
   SocialLinksOptions,
   PreviewOptions,
   DevelopOptions,
-  MoopressConfig,
   AuthorOptions,
   FathomOptions,
   BuildOptions,
   BuildResult,
+  Config,
   Server,
 } from 'moopress'
 
@@ -44,11 +44,6 @@ interface Exports {
   DevelopOptions: DevelopOptions
 
   /**
-   * Configuration of a plugin.
-   */
-  MoopressConfig: MoopressConfig
-
-  /**
    * Author of a plugin.
    */
   AuthorOptions: AuthorOptions
@@ -84,6 +79,11 @@ interface Exports {
   build: typeof build
 
   /**
+   * Configuration of a plugin.
+   */
+  Config: Config
+
+  /**
    * Server that runs.
    */
   Server: Server
@@ -103,7 +103,7 @@ let lost: [Lost] extends [never] ? [] : Lost = []
 let author: AuthorOptions = { url: 'https://example.com', name: 'Example' }
 let fathom: FathomOptions = { site: 'SMOKE' }
 let socialLinks: SocialLinksOptions = { github: 'https://github.com/mootantjs' }
-let config: MoopressConfig = defineConfig({
+let config: Config = defineConfig({
   analytics: { fathom },
   socialLinks,
   author,
@@ -116,7 +116,7 @@ let previewOptions: PreviewOptions = { outDir: 'site', host: true }
 // @ts-expect-error The root is a path.
 let wrongRoot: BuildOptions = { root: 1 }
 // @ts-expect-error The configuration has no such option.
-let wrongOption: MoopressConfig = { theme: 'dark' }
+let wrongOption: Config = { theme: 'dark' }
 // @ts-expect-error The development server writes no site.
 let wrongDirectory: DevelopOptions = { outDir: 'site' }
 

@@ -2,7 +2,7 @@
  * Configuration of the site, the default export of `moopress.config.ts`. Every
  * field is optional: Moopress reads the rest from `package.json`.
  */
-export interface MoopressConfig {
+export interface Config {
   /**
    * Plugin module and the way users register it.
    */
