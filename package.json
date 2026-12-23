@@ -1,6 +1,6 @@
 {
   "name": "moopress",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Static site generator for Mootant plugins",
   "keywords": [
     "mootant",
