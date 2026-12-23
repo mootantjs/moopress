@@ -4,8 +4,8 @@ import type { Mock } from 'vitest'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { parseFrontmatter } from '@astrojs/markdown-remark'
 import { setTimeout } from 'node:timers/promises'
+import { rename, rm } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { rm } from 'node:fs/promises'
 import path from 'node:path'
 
 import type { ServerPaths } from '../../core/astro/site-data'
@@ -384,7 +384,9 @@ describe('collections', () => {
       expect(removeEntry.mock.calls).toHaveLength(1)
       expect(watcher.add.mock.calls).toStrictEqual([[file]])
 
-      await writeFiles(root, { [`${id}.md`]: 'two' })
+      /* The file comes back with its text, so no look finds it still empty. */
+      await writeFiles(root, { 'other.md': 'two' })
+      await rename(other, file)
       await vi.waitFor(() => {
         expect(entries.get(id)?.body).toBe('two')
       })

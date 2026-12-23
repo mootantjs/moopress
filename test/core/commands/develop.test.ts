@@ -2,13 +2,17 @@ import type { MockInstance } from 'vitest'
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { rename, utimes, watch, stat, rm } from 'node:fs/promises'
-import { setTimeout } from 'node:timers/promises'
 import { EventEmitter, on } from 'node:events'
 import path from 'node:path'
 import { dev } from 'astro'
 
+import type { DevelopOptions } from '../../../core/commands/develop'
+import type { Server } from '../../../core/commands/server'
+
 import { checkComponentPaths } from '../../../core/astro/check-component-paths'
 import { linkDependencies } from '../../../core/astro/link-dependencies'
+import { readSnapshot } from '../../../core/commands/read-snapshot'
+import { loadProject } from '../../../core/project/load-project'
 import { createDirectory } from '../../helpers/create-directory'
 import { develop } from '../../../core/commands/develop'
 import { writeFiles } from '../../helpers/write-files'
@@ -20,6 +24,8 @@ vi.mock(import('astro'), async importOriginal => ({
 vi.mock(import('node:fs/promises'), { spy: true })
 vi.mock(import('../../../core/astro/check-component-paths'))
 vi.mock(import('../../../core/astro/link-dependencies'))
+vi.mock(import('../../../core/commands/read-snapshot'), { spy: true })
+vi.mock(import('../../../core/project/load-project'), { spy: true })
 
 /**
  * Astro development server whose watcher and stop the test controls.
@@ -52,9 +58,9 @@ const CONFIG_NAMES = [
 ]
 
 /**
- * Time in milliseconds after which a change surely started its restart.
+ * Time in milliseconds between a change and the check of the files after it.
  */
-const RESTART_WAIT = 200
+const RESTART_DELAY = 100
 
 /**
  * Messages of the restarts.
@@ -74,6 +80,16 @@ describe('develop', () => {
   let consoleInfoSpy: MockInstance<typeof console.info>
   let directory = ''
   let saves = 0
+
+  /**
+   * Commands that the test started.
+   */
+  let commands: Server[] = []
+
+  /**
+   * Functions that let the held servers stop.
+   */
+  let releases: ((value: undefined) => void)[] = []
 
   /**
    * Watchers that the command started itself, in their order: the directory,
@@ -122,6 +138,50 @@ describe('develop', () => {
       }
     }
     return servers
+  }
+
+  /**
+   * Starts the command. It stops after the test at the latest: left running by
+   * a failed test, it would print into the next one.
+   *
+   * @param options - Options of the command.
+   * @returns The running server.
+   */
+  async function start(options?: DevelopOptions): Promise<Server> {
+    let server = await develop(options)
+    commands.push(server)
+    return server
+  }
+
+  /**
+   * Makes a server stop only when the test lets it.
+   *
+   * @param astro - Server to hold.
+   * @returns Function that lets the server stop.
+   */
+  function holdStop(astro: FakeServer): () => void {
+    let { resolve, promise } = Promise.withResolvers<undefined>()
+    astro.stop.mockReturnValueOnce(promise)
+    releases.push(resolve)
+    return () => {
+      resolve(undefined)
+    }
+  }
+
+  /**
+   * Passes the time that the command waits after a change, until it has checked
+   * the files and has restarted if they need it.
+   */
+  async function finishCheck(): Promise<void> {
+    await vi.runOnlyPendingTimersAsync()
+    await vi.mocked(readSnapshot).mock.results.at(-1)?.value
+    await vi.waitFor(() => {
+      /* The command loads the project for its start and for each restart, and
+         a restart ends with a message. */
+      expect(vi.mocked(loadProject).mock.calls).toHaveLength(
+        consoleInfoSpy.mock.calls.length + 1,
+      )
+    })
   }
 
   /**
@@ -195,6 +255,9 @@ describe('develop', () => {
   }
 
   beforeEach(async () => {
+    /* The command checks the files a moment after each restart by itself. With
+       real timers, it could read a file while a test writes it. */
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     vi.stubEnv('NODE_ENV', 'production')
     directory = await createDirectory('develop')
     await writeFiles(directory, {
@@ -208,6 +271,8 @@ describe('develop', () => {
       'index.js': '',
     })
     directoryWatchers = []
+    commands = []
+    releases = []
     vi.mocked(watch).mockImplementation(((
       watched: string,
       { signal }: { signal: AbortSignal },
@@ -222,10 +287,16 @@ describe('develop', () => {
   })
 
   afterEach(async () => {
+    for (let release of releases) {
+      release(undefined)
+    }
+    await Promise.allSettled(commands.map(command => command.stop()))
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
     vi.mocked(dev).mockReset()
     vi.mocked(watch).mockReset()
+    vi.mocked(loadProject).mockReset()
     vi.mocked(checkComponentPaths).mockReset()
     vi.mocked(linkDependencies).mockReset()
     await rm(directory, { recursive: true, force: true })
@@ -234,7 +305,7 @@ describe('develop', () => {
   it('starts Astro for the project and stops it', async () => {
     let [astro] = prepareServers(3000)
 
-    let server = await develop({
+    let server = await start({
       root: directory,
       port: 3000,
       host: true,
@@ -256,7 +327,7 @@ describe('develop', () => {
     )
     expect(server.url).toBe('http://localhost:3000/')
 
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(astro!.stop).toHaveBeenCalledExactlyOnceWith()
@@ -281,7 +352,7 @@ describe('develop', () => {
       'moopress.config.js':
         "export default { base: '/' + process.env.NODE_ENV + '/' }\n",
     })
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     expect(server.url).toBe('http://localhost:4321/development/')
 
     vi.stubEnv('NODE_ENV', 'production')
@@ -297,7 +368,7 @@ describe('develop', () => {
 
   it('restarts on the port of the running server without opening the browser again', async () => {
     let [first, second, third] = prepareServers(4321, 4322, 4322)
-    let server = await develop({ root: directory, host: true, open: true })
+    let server = await start({ root: directory, host: true, open: true })
     await writeFiles(directory, {
       'moopress.config.js': "export default { base: '/react/' }\n",
     })
@@ -344,7 +415,7 @@ describe('develop', () => {
     let cwdSpy = vi
       .spyOn(process, 'cwd')
       .mockReturnValue(path.dirname(directory))
-    let server = await develop({
+    let server = await start({
       config: path.join(path.basename(directory), 'moopress.config.js'),
       root: path.basename(directory),
     })
@@ -366,12 +437,12 @@ describe('develop', () => {
   it('restarts when a configuration file appears or goes away', async () => {
     await rm(path.join(directory, 'moopress.config.js'))
     let [first, second, third] = prepareServers(4321, 4321, 4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     expect(first!.watcher.add).toHaveBeenCalledExactlyOnceWith(
       listWatchedFiles(),
     )
 
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await writeFiles(directory, {
       'moopress.config.ts': "export default { title: 'Created' }\n",
     })
@@ -382,7 +453,7 @@ describe('develop', () => {
       )
     })
 
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await rm(path.join(directory, 'moopress.config.ts'))
     second!.watcher.emit('unlink', path.join(directory, 'moopress.config.ts'))
     await vi.waitFor(() => {
@@ -399,7 +470,7 @@ describe('develop', () => {
 
   it('restarts after a change of package.json', async () => {
     let [first, second] = prepareServers(4321, 4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
@@ -418,7 +489,7 @@ describe('develop', () => {
       'config/site.config.js': "export default { base: '/react/' }\n",
     })
     let [first, second] = prepareServers(4321, 4321)
-    let server = await develop({ root: directory, config })
+    let server = await start({ root: directory, config })
 
     expect(first!.watcher.add).toHaveBeenCalledExactlyOnceWith(
       listWatchedFiles(config),
@@ -436,7 +507,7 @@ describe('develop', () => {
 
   it('ignores changes of other files', async () => {
     let [astro] = prepareServers(4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await writeFiles(directory, { 'readme.md': '# Plugin\n' })
 
     astro!.watcher.emit(
@@ -448,7 +519,7 @@ describe('develop', () => {
       path.join(directory, 'docs', 'moopress.config.js'),
     )
     reportChange(directory, 'readme.md')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledExactlyOnceWith(
@@ -485,7 +556,7 @@ describe('develop', () => {
         })
         .mockResolvedValueOnce(third as never)
 
-      let server = await develop({ root: directory, config })
+      let server = await start({ root: directory, config })
       expect(server.url).toBe('http://localhost:4321/1/')
       await vi.waitFor(() => {
         expect(consoleInfoSpy).toHaveBeenCalledTimes(2)
@@ -493,7 +564,7 @@ describe('develop', () => {
 
       expect(server.url).toBe('http://localhost:4321/3/')
 
-      await setTimeout(RESTART_WAIT)
+      await finishCheck()
       await server.stop()
 
       expect(dev).toHaveBeenCalledTimes(3)
@@ -505,9 +576,7 @@ describe('develop', () => {
 
   it('restarts once when the event of a change comes during its restart', async () => {
     let [first, second] = prepareServers(4321, 4321)
-    let { resolve: finishStop, promise: stopping } =
-      Promise.withResolvers<undefined>()
-    first!.stop.mockReturnValueOnce(stopping)
+    let finishStop = holdStop(first!)
     vi.mocked(dev)
       .mockReset()
       .mockImplementationOnce(async () => {
@@ -517,18 +586,18 @@ describe('develop', () => {
         return first as never
       })
       .mockResolvedValue(second as never)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await vi.waitFor(() => {
       expect(first!.stop).toHaveBeenCalledExactlyOnceWith()
     })
 
     first!.watcher.emit('change', path.join(directory, 'moopress.config.js'))
-    await setTimeout(RESTART_WAIT)
-    finishStop(undefined)
+    await vi.runOnlyPendingTimersAsync()
+    finishStop()
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.restarted)
     })
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(server.url).toBe('http://localhost:4321/react/')
@@ -538,7 +607,7 @@ describe('develop', () => {
 
   it('restarts when a changelog or a contributing guide appears, moves or goes away', async () => {
     prepareServers(4321, 4321, 4321, 4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     expect(listWatchedDirectories()).toStrictEqual([directory])
 
     await writeFiles(directory, { 'changelog.md': '# Changelog\n' })
@@ -564,7 +633,7 @@ describe('develop', () => {
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledTimes(3)
     })
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledTimes(4)
@@ -575,18 +644,18 @@ describe('develop', () => {
   it('does not restart when the text of the changelog changes', async () => {
     await writeFiles(directory, { 'CHANGELOG.md': '# Changelog\n' })
     prepareServers(4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await writeFiles(directory, { 'CHANGELOG.md': '# Changelog\n\n## 1.0.0\n' })
     reportChange(directory, 'CHANGELOG.md')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
 
     /* Some editors replace the file when they save it. */
     await rm(path.join(directory, 'CHANGELOG.md'))
     reportChange(directory, 'CHANGELOG.md')
     await writeFiles(directory, { 'CHANGELOG.md': '# Changelog\n\n## 2.0.0\n' })
     reportChange(directory, 'CHANGELOG.md')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(vi.mocked(dev).mock.calls).toHaveLength(1)
@@ -595,7 +664,7 @@ describe('develop', () => {
 
   it('shares one restart among the changes that come before it begins', async () => {
     let [first, second] = prepareServers(4321, 4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'moopress.config.js')
     await saveFile(first!, 'package.json')
@@ -611,17 +680,15 @@ describe('develop', () => {
 
   it('restarts again for a change during a restart', async () => {
     let [first, second, third] = prepareServers(4321, 4321, 4321)
-    let server = await develop({ root: directory })
-    let { resolve: finishStop, promise: stopping } =
-      Promise.withResolvers<undefined>()
-    first!.stop.mockReturnValueOnce(stopping)
+    let server = await start({ root: directory })
+    let finishStop = holdStop(first!)
 
     await saveFile(first!, 'moopress.config.js')
     await vi.waitFor(() => {
       expect(first!.stop).toHaveBeenCalledExactlyOnceWith()
     })
     await saveFile(first!, 'moopress.config.js')
-    finishStop(undefined)
+    finishStop()
     await vi.waitFor(() => {
       expect(dev).toHaveBeenCalledTimes(3)
     })
@@ -634,24 +701,25 @@ describe('develop', () => {
 
   it('shares one restart among the changes during a restart', async () => {
     let [first, second, third] = prepareServers(4321, 4321, 4321)
-    let server = await develop({ root: directory })
-    let { resolve: finishStop, promise: stopping } =
-      Promise.withResolvers<undefined>()
-    first!.stop.mockReturnValueOnce(stopping)
+    let server = await start({ root: directory })
+    let finishStop = holdStop(first!)
 
     await saveFile(first!, 'moopress.config.js')
     await vi.waitFor(() => {
       expect(first!.stop).toHaveBeenCalledExactlyOnceWith()
     })
+    vi.mocked(readSnapshot).mockClear()
     await saveFile(first!, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT)
+    await vi.runOnlyPendingTimersAsync()
     await saveFile(first!, 'package.json')
-    await setTimeout(RESTART_WAIT)
-    finishStop(undefined)
+    await vi.runOnlyPendingTimersAsync()
+    expect(readSnapshot).not.toHaveBeenCalled()
+
+    finishStop()
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledTimes(2)
     })
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledTimes(3)
@@ -661,17 +729,20 @@ describe('develop', () => {
 
   it('shares one restart among the changes that come close together', async () => {
     let [first, second] = prepareServers(4321, 4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
+    vi.mocked(readSnapshot).mockClear()
 
     await saveFile(first!, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT / 3)
+    vi.advanceTimersByTime(RESTART_DELAY - 1)
     await saveFile(first!, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT / 3)
+    vi.advanceTimersByTime(RESTART_DELAY - 1)
     await saveFile(first!, 'moopress.config.js')
+    expect(readSnapshot).not.toHaveBeenCalled()
+
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.restarted)
     })
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledTimes(2)
@@ -680,19 +751,17 @@ describe('develop', () => {
 
   it('drops a restart that waits when it stops', async () => {
     let [first, second] = prepareServers(4321, 4321)
-    let server = await develop({ root: directory })
-    let { resolve: finishStop, promise: stopping } =
-      Promise.withResolvers<undefined>()
-    first!.stop.mockReturnValueOnce(stopping)
+    let server = await start({ root: directory })
+    let finishStop = holdStop(first!)
 
     await saveFile(first!, 'moopress.config.js')
     await vi.waitFor(() => {
       expect(first!.stop).toHaveBeenCalledExactlyOnceWith()
     })
     await saveFile(first!, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT)
+    await vi.runOnlyPendingTimersAsync()
     let stopped = server.stop()
-    finishStop(undefined)
+    finishStop()
     await stopped
 
     expect(dev).toHaveBeenCalledTimes(2)
@@ -702,7 +771,7 @@ describe('develop', () => {
 
   it('keeps the server running when the changed configuration is broken', async () => {
     let [astro] = prepareServers(4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await writeFiles(directory, {
       'moopress.config.js': "export default { theme: 'dark' }\n",
     })
@@ -723,7 +792,7 @@ describe('develop', () => {
     )
     expect(server.url).toBe('http://localhost:4321/')
 
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     expect(consoleErrorSpy.mock.calls).toHaveLength(1)
 
     await server.stop()
@@ -737,7 +806,7 @@ describe('develop', () => {
       new Error('Cannot sync the content.'),
       4321,
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await writeFiles(directory, {
       'moopress.config.js': "export default { base: '/react/' }\n",
     })
@@ -762,7 +831,7 @@ describe('develop', () => {
     )
     expect(server.url).toBe('http://localhost:4321/')
 
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledTimes(3)
@@ -772,7 +841,7 @@ describe('develop', () => {
   it('reports a server that fails to stop and starts the next one', async () => {
     let [first, second] = prepareServers(4321, 4321)
     first!.stop.mockRejectedValueOnce(new Error('The port is busy.'))
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
@@ -795,7 +864,7 @@ describe('develop', () => {
       new Error('Cannot sync the content once more.'),
       4321,
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'moopress.config.js')
     await vi.waitFor(() => {
@@ -809,7 +878,7 @@ describe('develop', () => {
 
     reportChange(directory, '.moopress')
     reportChange(directory, 'node_modules')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     expect(dev).toHaveBeenCalledTimes(3)
     expect(consoleInfoSpy.mock.calls).toHaveLength(1)
 
@@ -859,7 +928,7 @@ describe('develop', () => {
     expect(listWatchedDirectories()).toStrictEqual([directory])
 
     reportChange(documentation, 'effect-dependencies.md')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await server.stop()
 
     expect(dev).toHaveBeenCalledTimes(5)
@@ -874,7 +943,7 @@ describe('develop', () => {
       new Error('Cannot read the plugin again.'),
       4321,
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'moopress.config.js')
     await vi.waitFor(() => {
@@ -900,7 +969,7 @@ describe('develop', () => {
       new Error('Cannot sync the content.'),
       new Error('Cannot sync the content.'),
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
@@ -927,7 +996,7 @@ describe('develop', () => {
         throw new Error('Cannot sync the content.')
       })
       .mockResolvedValueOnce(last as never)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
@@ -956,7 +1025,7 @@ describe('develop', () => {
         return Promise.reject(new Error('Cannot sync the content again.'))
       })
       .mockResolvedValueOnce(last as never)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.failed)
@@ -966,7 +1035,7 @@ describe('develop', () => {
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenLastCalledWith(MESSAGES.restarted)
     })
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
 
     expect(dev).toHaveBeenCalledTimes(5)
     expect(consoleInfoSpy).toHaveBeenCalledTimes(3)
@@ -988,7 +1057,7 @@ describe('develop', () => {
       new Error('Cannot sync the content.'),
       4321,
     )
-    let server = await develop({ root: directory, config })
+    let server = await start({ root: directory, config })
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.failed)
@@ -1019,7 +1088,7 @@ describe('develop', () => {
       new Error('Cannot sync the content.'),
       new Error('Cannot sync the content again.'),
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.failed)
@@ -1041,7 +1110,7 @@ describe('develop', () => {
 
   it('serves the site when the root cannot be watched', async () => {
     let [astro] = prepareServers(4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     directoryWatchers[0]!.emitter.emit(
       'error',
@@ -1066,7 +1135,7 @@ describe('develop', () => {
       new Error('Cannot sync the content.'),
       new Error('Cannot sync the content again.'),
     )
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
     await saveFile(first!, 'package.json')
     await vi.waitFor(() => {
       expect(consoleInfoSpy).toHaveBeenCalledExactlyOnceWith(MESSAGES.failed)
@@ -1074,7 +1143,7 @@ describe('develop', () => {
 
     await server.stop()
     reportChange(directory, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
 
     expect(dev).toHaveBeenCalledTimes(3)
     expect(first!.stop).toHaveBeenCalledExactlyOnceWith()
@@ -1084,14 +1153,14 @@ describe('develop', () => {
 
   it('does not restart once it stops', async () => {
     let [astro] = prepareServers(4321)
-    let server = await develop({ root: directory })
+    let server = await start({ root: directory })
 
     await saveFile(astro!, 'moopress.config.js')
     await server.stop()
     vi.mocked(stat).mockClear()
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
     await saveFile(astro!, 'moopress.config.js')
-    await setTimeout(RESTART_WAIT)
+    await finishCheck()
 
     expect(dev).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ root: path.join(directory, '.moopress') }),
@@ -1105,7 +1174,7 @@ describe('develop', () => {
     prepareServers(4321)
     vi.spyOn(process, 'cwd').mockReturnValue(directory)
 
-    let server = await develop()
+    let server = await start()
 
     expect(dev).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ root: path.join(directory, '.moopress') }),
