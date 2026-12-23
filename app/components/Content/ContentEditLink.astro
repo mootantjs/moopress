@@ -1,0 +1,29 @@
+---
+import IconEdit from '@mootant/design/icons/edit.svg'
+
+import ContentFooterLink from './ContentFooterLink.astro'
+
+interface Props {
+  /**
+   * Address of the source of the page on GitHub, if it has one.
+   */
+  url: string | null
+}
+
+let { url } = Astro.props
+---
+
+{url && (
+  <ContentFooterLink
+    data-track="page source: opened"
+    rel="noopener noreferrer"
+    target="_blank"
+    {url}
+  >
+    <IconEdit
+      aria-hidden="true"
+      slot="icon"
+    />
+    Edit this page
+  </ContentFooterLink>
+)}

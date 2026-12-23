@@ -1,0 +1,257 @@
+---
+import type { MarkdownHeading } from 'astro'
+
+import TableOfContents from '@mootant/design/components/TableOfContents.astro'
+import Container from '@mootant/design/components/Container.astro'
+import data from 'virtual:moopress/data'
+import '@mootant/design/styles/article.css'
+
+import ContentAdditionalPages from '../components/Content/ContentAdditionalPages.astro'
+import ContentMarkdownLink from '../components/Content/ContentMarkdownLink.astro'
+import ContentEditLink from '../components/Content/ContentEditLink.astro'
+import ContentOutline from '../components/Content/ContentOutline.astro'
+import ContentFooter from '../components/Content/ContentFooter.astro'
+import Sidebar from '../components/Sidebar/Sidebar.astro'
+import Breadcrumbs from '../components/Breadcrumbs.astro'
+import CopyButtons from '../components/CopyButtons.astro'
+import { getPageUrls } from '../utils/get-page-urls'
+import { loadSite } from '../data/load-site'
+import { joinUrl } from '../utils/join-url'
+import Base from './Base.astro'
+import '@mootant/design/styles/scrollbar.css'
+
+interface Props {
+  /**
+   * Words for search engines.
+   */
+  keywords?: undefined | string[]
+
+  /**
+   * Headings for the table of contents.
+   */
+  headings?: MarkdownHeading[]
+
+  /**
+   * Address of the source of the page on GitHub, if it has one.
+   */
+  editUrl?: string | null
+
+  /**
+   * Description for search engines and link previews.
+   */
+  description: string
+
+  /**
+   * Title of the page.
+   */
+  title: string
+
+  /**
+   * Path of the page from the root of the site, such as `mutators`.
+   */
+  page: string
+}
+
+let {
+  editUrl = null,
+  headings = [],
+  description,
+  keywords,
+  title,
+  page,
+} = Astro.props
+
+let { navigation } = await loadSite()
+let current = joinUrl(data.base, page)
+/* A heading with nothing but a picture has no text for a link. */
+let sections = headings.filter(({ text }) => text !== '')
+let { markdown } = getPageUrls(data.base, page)
+---
+
+<Base
+  type="article"
+  {description}
+  {keywords}
+  {title}
+  {page}
+>
+  <Container class="wrapper">
+    <Sidebar
+      {navigation}
+      {current}
+    />
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="main"
+    >
+      <Breadcrumbs
+        {navigation}
+        {current}
+      />
+      <ContentOutline headings={sections} />
+      <article>
+        <slot />
+      </article>
+      <ContentFooter>
+        <div class="footer-actions">
+          <ContentEditLink url={editUrl} />
+          <ContentMarkdownLink url={markdown} />
+        </div>
+        <ContentAdditionalPages
+          {navigation}
+          {current}
+        />
+      </ContentFooter>
+    </main>
+    <TableOfContents headings={sections} />
+  </Container>
+  <CopyButtons />
+  <script>
+    /* The scrollbars of the sidebar and the table of contents show while they
+       scroll, then hide again. */
+    for (let element of document.querySelectorAll<HTMLElement>(
+      '[data-scrollbar]',
+    )) {
+      let hideTimer: ReturnType<typeof setTimeout> | undefined
+
+      element.addEventListener(
+        'scroll',
+        () => {
+          element.dataset['scrolling'] = ''
+          clearTimeout(hideTimer)
+          hideTimer = setTimeout(() => {
+            delete element.dataset['scrolling']
+          }, 700)
+        },
+        { passive: true },
+      )
+    }
+  </script>
+</Base>
+
+<style>
+  .wrapper {
+    display: grid;
+    flex-grow: 1;
+    grid-template-columns: [content] minmax(0, 1fr);
+
+    @media (width >= 800px) {
+      grid-template-columns: [sidebar] 200px [content] minmax(0, 1fr);
+    }
+
+    @media (width >= 1200px) {
+      grid-template-columns:
+        [sidebar] 200px [content] minmax(0, 1fr)
+        [table-of-contents] 160px;
+    }
+  }
+
+  .main {
+    inline-size: 100%;
+    padding-block: var(--space-l);
+    margin-inline: auto;
+    container-type: inline-size;
+
+    @media (width >= 800px) {
+      padding-inline: var(--space-xl);
+    }
+
+    /* A word longer than the line breaks, such as the address of a comparison
+       in a changelog on a phone. */
+    & :global(article) {
+      overflow-wrap: break-word;
+    }
+
+    /* A picture is as wide as the column at most. One with a width keeps its
+       proportions, and one with a height alone, such as a logo, keeps its
+       height. */
+    & :global(article :is(img, video)) {
+      max-inline-size: 100%;
+      object-fit: contain;
+    }
+
+    & :global(article :is(img, video)[width]) {
+      block-size: auto;
+    }
+
+    /* Code in a table wraps at every width, so that a long line does not push
+       the table over the table of contents. */
+    & :global(article table code:not(pre code)) {
+      white-space: normal;
+    }
+
+    /* Code and its mutant share the column, and a word longer than its share
+       breaks, so even such a word does not widen the table. The code gets more,
+       since the words of a mutant are seldom longer than those of its code. */
+    & :global(article .changes :is(th, td)) {
+      @container (inline-size >= 600px) {
+        max-inline-size: 45cqi;
+
+        &:first-child {
+          max-inline-size: 55cqi;
+        }
+
+        & :global(code) {
+          overflow-wrap: break-word;
+        }
+      }
+    }
+
+    /* The frame of a code block goes around the code and its copy button, so
+       that the code can leave the corner of the button free. */
+    & :global(article .code-block) {
+      background: var(--color-code-background);
+      border: 1px solid var(--color-border-primary);
+      border-radius: var(--border-radius-m);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: box-shadow 300ms;
+      }
+
+      &:has(pre:focus-visible) {
+        box-shadow: 0 0 0 3px var(--color-border-brand);
+      }
+
+      /* The lines next to the button end before it and scroll there, not under
+         it. The shape reaches 4px out of the box, since high contrast modes
+         draw the focus around it. */
+      & :global(pre) {
+        --corner-start: calc(100% - 36px - var(--space-xs) * 2);
+        --corner-end: calc(var(--space-m) + 2lh + 1px);
+        background: none;
+        border: none;
+        box-shadow: none;
+        clip-path: polygon(
+          -4px -4px,
+          var(--corner-start) -4px,
+          var(--corner-start) var(--corner-end),
+          calc(100% + 4px) var(--corner-end),
+          calc(100% + 4px) calc(100% + 4px),
+          -4px calc(100% + 4px)
+        );
+      }
+
+      /* With a mouse, the button of a code block shows only under the pointer
+         or with the focus. The code has the whole frame until then. */
+      &:not(.command, :hover, :has(.copy-button:focus-visible)) :global(pre) {
+        @media (hover: hover) {
+          clip-path: none;
+        }
+      }
+    }
+  }
+
+  .footer-actions {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-l);
+    align-items: start;
+    inline-size: 100%;
+
+    @container (inline-size >= 600px) {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+</style>

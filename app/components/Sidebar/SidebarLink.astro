@@ -1,0 +1,36 @@
+---
+interface Props {
+  /**
+   * Whether the link leads to the current page.
+   */
+  isActive: boolean
+
+  /**
+   * Title of the page.
+   */
+  title: string
+
+  /**
+   * Address of the page.
+   */
+  href: string
+}
+
+let { isActive, title, href } = Astro.props
+---
+
+<a
+  aria-current={isActive ? 'page' : undefined}
+  class="nav-link link"
+  {href}
+>
+  {title}
+</a>
+
+<style>
+  .link {
+    display: block;
+    padding: var(--space-2xs) var(--space-s);
+    font: var(--font-xs);
+  }
+</style>

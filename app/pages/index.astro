@@ -1,0 +1,33 @@
+---
+import data from 'virtual:moopress/data'
+
+import HomeMutators from '../components/Home/HomeMutators.astro'
+import HomePresets from '../components/Home/HomePresets.astro'
+import Hero from '../components/Home/Hero.astro'
+import { loadSite } from '../data/load-site'
+import Base from '../layouts/Base.astro'
+
+let site = await loadSite()
+---
+
+<Base
+  title={data.slogan ?? undefined}
+  description={data.description}
+  page=""
+>
+  <main
+    id="main-content"
+    tabindex="-1"
+    class="main"
+  >
+    <Hero {site} />
+    {site.mutators.length > 0 && <HomeMutators {site} />}
+    {site.plugin.presets.length > 0 && <HomePresets plugin={site.plugin} />}
+  </main>
+</Base>
+
+<style>
+  .main {
+    flex-grow: 1;
+  }
+</style>

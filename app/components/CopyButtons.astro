@@ -1,0 +1,40 @@
+<script>
+  let resetTimers = new WeakMap<
+    HTMLButtonElement,
+    ReturnType<typeof setTimeout>
+  >()
+
+  /* Code blocks get their copy buttons from a Markdown plugin, so a single
+     listener on the document serves them on every page. The `+` line of a
+     mutant is not part of the code. The button names its event for the
+     analytics in `data-event`. */
+  document.addEventListener('click', async event => {
+    let button = (event.target as Element).closest<HTMLButtonElement>(
+      '.code-block > .copy-button',
+    )
+    let lines = button?.parentElement?.querySelectorAll('.line:not(.add)')
+    let code = [...(lines ?? [])].map(line => line.textContent).join('\n')
+    if (!button || !code) {
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      return
+    }
+    let name = button.dataset['event']
+    if (name) {
+      button.dispatchEvent(
+        new CustomEvent('mootant:track', { detail: { name }, bubbles: true }),
+      )
+    }
+    button.dataset['copied'] = ''
+    clearTimeout(resetTimers.get(button))
+    resetTimers.set(
+      button,
+      setTimeout(() => {
+        delete button.dataset['copied']
+      }, 2000),
+    )
+  })
+</script>

@@ -1,0 +1,86 @@
+---
+import IconArrowRight from '@mootant/design/icons/arrow-right.svg'
+import IconArrowLeft from '@mootant/design/icons/arrow-left.svg'
+
+import type { NavigationSection } from '../../utils/get-navigation'
+
+import { getAdjacentPages } from '../../utils/get-adjacent-pages'
+import ContentFooterLink from './ContentFooterLink.astro'
+
+interface Props {
+  /**
+   * Sections of the navigation.
+   */
+  navigation: NavigationSection[]
+
+  /**
+   * Address of the current page.
+   */
+  current: string
+}
+
+let { navigation, current } = Astro.props
+
+let { previous, next } = getAdjacentPages(navigation, current)
+---
+
+{(previous ?? next) && (
+  <nav
+    aria-label="Docs pages"
+    class="pages"
+  >
+    {previous && (
+      <ContentFooterLink
+        class="page card-link"
+        title="Previous page"
+        url={previous.href}
+        rel="prev"
+      >
+        <IconArrowLeft
+          aria-hidden="true"
+          slot="icon"
+        />
+        {previous.title}
+      </ContentFooterLink>
+    )}
+    {next && (
+      <ContentFooterLink
+        class="page card-link next"
+        title="Next page"
+        url={next.href}
+        rel="next"
+      >
+        <IconArrowRight
+          aria-hidden="true"
+          slot="icon"
+        />
+        {next.title}
+      </ContentFooterLink>
+    )}
+  </nav>
+)}
+
+<style>
+  .pages {
+    display: grid;
+    gap: var(--space-s);
+    inline-size: 100%;
+
+    @container (inline-size >= 600px) {
+      grid-template-columns: repeat(2, [page] minmax(0, 1fr));
+    }
+
+    & .page {
+      padding: var(--space-m);
+    }
+
+    & .next {
+      grid-column: -2;
+
+      @container (inline-size >= 600px) {
+        flex-direction: row-reverse;
+        text-align: end;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+import Typography from '@mootant/design/components/Typography.astro'
+import Title from '@mootant/design/components/Title.astro'
+import data from 'virtual:moopress/data'
+
+import Blank from '../layouts/Blank.astro'
+---
+
+<Blank
+  title="Page not found"
+  page="404"
+>
+  <main class="wrapper">
+    <Title tag="h1">Page not found</Title>
+    <Typography align="center">
+      <a href={data.base}>Go to the home page</a>.
+    </Typography>
+  </main>
+  <script>
+    /* Fathom counts the view of this page by its canonical link, /404, so the
+       event keeps the path that was asked for. */
+    document.dispatchEvent(
+      new CustomEvent('mootant:track', {
+        detail: { name: `not found: ${location.pathname}` },
+      }),
+    )
+  </script>
+</Blank>
+
+<style>
+  .wrapper {
+    display: flex;
+    flex-grow: 1;
+    flex-flow: column nowrap;
+    align-items: center;
+    justify-content: center;
+    padding-block-end: calc(var(--space-l) * 2);
+    background: var(--color-background-secondary);
+  }
+</style>

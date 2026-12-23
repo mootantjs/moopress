@@ -1,0 +1,39 @@
+---
+import IconFileText from '@mootant/design/icons/file-text.svg'
+
+import ContentFooterLink from './ContentFooterLink.astro'
+
+interface Props {
+  /**
+   * Address of the Markdown version of the page.
+   */
+  url: string
+}
+
+let { url } = Astro.props
+---
+
+<ContentFooterLink
+  data-track="page markdown: opened"
+  data-astro-prefetch="false"
+  rel="noopener noreferrer"
+  class="markdown"
+  target="_blank"
+  {url}
+>
+  <IconFileText
+    aria-hidden="true"
+    slot="icon"
+  />
+  View as Markdown
+</ContentFooterLink>
+
+<style>
+  .markdown {
+    @container (inline-size >= 600px) {
+      flex-direction: row-reverse;
+      margin-inline-start: auto;
+      text-align: end;
+    }
+  }
+</style>

@@ -1,0 +1,63 @@
+---
+import Header from '@mootant/design/components/Header.astro'
+import Search from '@mootant/design/components/Search.astro'
+import data from 'virtual:moopress/data'
+
+import type { NavigationSection } from '../utils/get-navigation'
+
+import { PAGES } from '../utils/get-site-pages'
+import Sidebar from './Sidebar/Sidebar.astro'
+import { joinUrl } from '../utils/join-url'
+
+interface Props {
+  /**
+   * Sections of the navigation for the menu on small screens.
+   */
+  navigation: NavigationSection[]
+
+  /**
+   * Address of the current page.
+   */
+  current: string
+}
+
+let { navigation, current } = Astro.props
+
+let { repository, changelog, base } = data
+let { version } = data.package
+/* A plugin with presets alone has no page of mutators. */
+let links = [
+  { href: joinUrl(base, PAGES.gettingStarted.path), title: 'Guide' },
+  { href: joinUrl(base, PAGES.mutators.path), title: PAGES.mutators.title },
+]
+  .filter(link => navigation.some(section => section.href === link.href))
+  .map(link => ({ ...link, current: link.href === current }))
+/* The version leads to the notes of its release: the changelog page, else the
+   release on GitHub. A package without a version has no badge. */
+let versionHref: undefined | string
+if (changelog !== null) {
+  versionHref = joinUrl(base, PAGES.changelog.path)
+} else if (repository && version !== null) {
+  versionHref = `${repository.url}/releases/tag/v${version}`
+}
+---
+
+<Header
+  homeLabel={`${data.siteName} Home`}
+  version={version ?? undefined}
+  githubHref={repository?.url}
+  homeHref={base}
+  {versionHref}
+  {links}
+>
+  <Search
+    indexUrl={joinUrl(base, 'search-index.json')}
+    slot="search"
+  />
+  <Sidebar
+    slot="mobile-navigation"
+    {navigation}
+    isMobileOnly
+    {current}
+  />
+</Header>

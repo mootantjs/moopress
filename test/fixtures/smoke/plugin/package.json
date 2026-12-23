@@ -1,0 +1,11 @@
+{
+  "name": "mootant-plugin-timers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Timer mutators for Mootant",
+  "homepage": "https://timers.example.com/docs/",
+  "repository": "mootantjs/plugin-timers",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.js"
+}

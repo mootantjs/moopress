@@ -1,0 +1,28 @@
+name: Pack Package
+description: Build the package and pack the archive that npm publishes
+
+outputs:
+  tarball:
+    description: Name of the archive
+    value: ${{ steps.pack.outputs.tarball }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build Package
+      uses: ./.github/actions/build-package
+
+    - name: Prepare README for NPM
+      run: pnpm run ci:readme
+      shell: bash
+
+    - name: Clear Package JSON
+      run: pnpm run ci:clear
+      shell: bash
+
+    - name: Pack Package
+      id: pack
+      run: |
+        tarball=$(npm pack --silent)
+        echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+      shell: bash

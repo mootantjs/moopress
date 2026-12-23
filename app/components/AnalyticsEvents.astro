@@ -1,0 +1,9 @@
+<script>
+  import { onTrack } from '@mootant/design/client'
+
+  import { trackEvent } from '../utils/track-event'
+
+  /* Components report what a user does, and links and buttons name their
+     event in `data-track`: both go to Fathom. */
+  onTrack(trackEvent)
+</script>

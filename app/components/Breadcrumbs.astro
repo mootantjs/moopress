@@ -1,0 +1,27 @@
+---
+import Breadcrumbs from '@mootant/design/components/Breadcrumbs.astro'
+import data from 'virtual:moopress/data'
+
+import type { NavigationSection } from '../utils/get-navigation'
+
+import { getBreadcrumbs } from '../utils/get-breadcrumbs'
+
+interface Props {
+  /**
+   * Sections of the navigation.
+   */
+  navigation: NavigationSection[]
+
+  /**
+   * Address of the current page.
+   */
+  current: string
+}
+
+let { navigation, current } = Astro.props
+---
+
+<Breadcrumbs
+  items={getBreadcrumbs(navigation, current)}
+  homeHref={data.base}
+/>

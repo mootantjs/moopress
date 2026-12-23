@@ -1,0 +1,35 @@
+---
+import type { Site } from '../../data/load-site'
+
+import { MUTATORS_LEAD, PAGES } from '../../utils/get-site-pages'
+import MutatorCards from '../../components/MutatorCards.astro'
+import Content from '../../layouts/Content.astro'
+import { loadSite } from '../../data/load-site'
+
+type Props = Pick<Site, 'mutators'>
+
+/**
+ * Lists the page of all the mutators, `/mutators`. A plugin with presets alone
+ * has none, and only a route with parameters can leave its page out.
+ *
+ * @returns Path of the page with the mutators, or nothing.
+ */
+export async function getStaticPaths() {
+  let { mutators } = await loadSite()
+  return mutators.length > 0 ?
+      [{ params: { page: undefined }, props: { mutators } }]
+    : []
+}
+
+let { mutators } = Astro.props
+---
+
+<Content
+  description={PAGES.mutators.description}
+  title={PAGES.mutators.title}
+  page={PAGES.mutators.path}
+>
+  <h1>{PAGES.mutators.title}</h1>
+  <p class="lead">{MUTATORS_LEAD}</p>
+  <MutatorCards {mutators} />
+</Content>

@@ -1,0 +1,20 @@
+{
+  "name": "@mootant/plugin-example",
+  "version": "1.2.0",
+  "description": "Async mutators for Mootant",
+  "homepage": "https://example.mootant.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mootantjs/plugin-example.git"
+  },
+  "author": "Example Author <author@example.com> (https://example.com)",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "mootant": "^0.5.0"
+  }
+}

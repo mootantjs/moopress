@@ -1,0 +1,107 @@
+{
+  "name": "moopress",
+  "version": "0.0.1",
+  "description": "Static site generator for Mootant plugins",
+  "keywords": [
+    "mootant",
+    "mutation-testing",
+    "documentation",
+    "static-site-generator",
+    "astro"
+  ],
+  "homepage": "https://mootant.org",
+  "repository": "mootantjs/moopress",
+  "license": "MIT",
+  "author": "Azat S. <to@azat.io>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "moopress": "./bin/moopress.js"
+  },
+  "files": [
+    "./bin",
+    "./dist",
+    "./app"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "ci:changelog": "changelogithub",
+    "ci:clear": "clear-package-json package.json --output package.json",
+    "ci:readme": "gh-theme-images",
+    "release": "pnpm release:check && pnpm release:version && pnpm release:prepare && pnpm release:git",
+    "release:check": "pnpm test && pnpm run build",
+    "release:git": "pnpm release:git:add && pnpm release:git:commit && pnpm release:git:tag && pnpm release:git:push",
+    "release:git:add": "git add changelog.md package.json",
+    "release:git:commit": "cross-env-shell \"git commit -m \\\"build: publish v$npm_package_version\\\" changelog.md package.json\"",
+    "release:git:push": "cross-env-shell \"git push --atomic origin HEAD v$npm_package_version\"",
+    "release:git:tag": "cross-env-shell \"git tag v$npm_package_version\"",
+    "release:prepare": "pnpm run \"/^release:prepare:/\"",
+    "release:prepare:changelog": "prettier --write changelog.md",
+    "release:prepare:package-json": "prettier --write package.json",
+    "release:version": "changelogen --output changelog.md --release --no-commit --no-tag",
+    "start": "astro dev",
+    "test": "pnpm run \"/^test:/\"",
+    "test:astro": "astro check",
+    "test:css": "stylelint \"**/*.{astro,css}\"",
+    "test:format": "prettier --check \"**/*.{astro,js,ts,json,md,yml}\"",
+    "test:js": "eslint --concurrency auto .",
+    "test:packages": "pnpm dedupe --check",
+    "test:spelling": "cspell --config cspell.config.ts \"**/*\"",
+    "test:types": "tsc --noEmit --pretty",
+    "test:unit": "vitest --run --coverage",
+    "test:usage": "knip"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@mootant/design": "^0.2.0",
+    "@shikijs/transformers": "^4.8.0",
+    "astro": "^7.5.3",
+    "hast-util-from-html": "^2.1.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "rehype-external-links": "^3.0.0",
+    "remark-sectionize": "^2.1.0",
+    "takumi-js": "^2.23.2",
+    "vite": "^8.4.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@azat-io/eslint-config": "^2.108.0",
+    "@azat-io/prettier-config": "^1.4.0",
+    "@azat-io/stylelint-config": "^2.0.0",
+    "@azat-io/typescript-config": "^1.2.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "changelogen": "^0.6.2",
+    "changelogithub": "^15.0.5",
+    "clean-publish": "^7.1.0",
+    "cross-env": "^10.1.0",
+    "cspell": "^10.7.0",
+    "eslint": "^10.17.0",
+    "gh-theme-images": "^1.0.0",
+    "jiti": "^2.7.0",
+    "knip": "^6.57.0",
+    "oxc-parser": "^0.164.0",
+    "postcss-html": "^2.0.1",
+    "prettier": "^3.10.3",
+    "simple-git-hooks": "^2.14.0",
+    "stylelint": "^18.2.0",
+    "typescript": "^6.0.3",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

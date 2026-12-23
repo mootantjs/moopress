@@ -1,0 +1,251 @@
+---
+import Typography from '@mootant/design/components/Typography.astro'
+import MutantDiff from '@mootant/design/components/MutantDiff.astro'
+import Container from '@mootant/design/components/Container.astro'
+import Button from '@mootant/design/components/Button.astro'
+import Badge from '@mootant/design/components/Badge.astro'
+import Lead from '@mootant/design/components/Lead.astro'
+import data from 'virtual:moopress/data'
+
+import type { Site } from '../../data/load-site'
+
+import { getHomeMutators } from '../../utils/get-home-mutators'
+import { PAGES } from '../../utils/get-site-pages'
+import MutatorCards from '../MutatorCards.astro'
+import { joinUrl } from '../../utils/join-url'
+
+interface Props {
+  /**
+   * Data of the site.
+   */
+  site: Site
+}
+
+let { mutators, setup } = Astro.props.site
+let home = getHomeMutators({
+  preset: setup.preset,
+  base: data.base,
+  mutators,
+})
+---
+
+<section class="mutators">
+  <Container class="content">
+    <div class="header">
+      <Typography
+        color="primary"
+        class="title"
+        align="start"
+        size="2xl"
+        tag="h2"
+        mbe="m"
+        bold
+      >
+        Mutators
+      </Typography>
+      <Lead
+        muted="Each mutator makes one kind of change to your code."
+        color="primary"
+        quote
+      >
+        Its page shows the changes and a test that catches them.
+      </Lead>
+    </div>
+    {home.layout === 'cards' ?
+      <MutatorCards {mutators} />
+    : <div class="panel">
+        <div class="half">
+          <div class="half-header">
+            <h3 class="label">Example</h3>
+            <span class="source">{home.example.id}</span>
+          </div>
+          <a
+            href={home.example.href}
+            class="name"
+          >
+            {home.example.title}
+          </a>
+          <MutantDiff
+            before={home.example.before}
+            after={home.example.after}
+            class="diff"
+            size="l"
+          />
+          <p class="caption">{home.example.description}</p>
+        </div>
+        <div class="half">
+          <div class="half-header">
+            <h3 class="label">All mutators</h3>
+            <span class="source">{home.links.length}</span>
+          </div>
+          <ul class="names">
+            {home.links.map(link => (
+              <li class="item">
+                <Badge
+                  href={link.href}
+                  color="primary"
+                >
+                  {link.title}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          <div class="action">
+            <Button
+              href={joinUrl(data.base, PAGES.mutators.path)}
+              data-track="mutators: opened from home"
+              color="secondary"
+              tag="a"
+              full
+            >
+              View All Mutators
+            </Button>
+          </div>
+        </div>
+      </div>
+    }
+  </Container>
+</section>
+
+<style>
+  .mutators {
+    padding-block: var(--space-xl) var(--space-2xl);
+  }
+
+  .content {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-xl);
+  }
+
+  .header {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-m);
+    max-inline-size: 48rem;
+  }
+
+  .mutators .title {
+    line-height: 1.2;
+  }
+
+  /* The cards of the home page have the whole width of the page. */
+  .content > :global(ul.cards) {
+    margin-block: 0;
+
+    @media (width >= 1024px) {
+      grid-template-columns: repeat(3, [card] minmax(0, 1fr));
+    }
+  }
+
+  /* The panel and its halves are the Coverage section of mootant.org
+     (components/Coverage.astro of the site), and the list of names is its
+     Compatibility section. */
+  .panel {
+    display: grid;
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: var(--border-radius-m);
+
+    @media (width >= 1024px) {
+      grid-template-columns: [example] 1fr [names] 1fr;
+    }
+  }
+
+  .half {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+    padding: var(--space-m);
+
+    @media (width >= 768px) {
+      padding: var(--space-l);
+    }
+
+    & + & {
+      border-block-start: 1px solid var(--color-border-primary);
+
+      @media (width >= 1024px) {
+        border-block-start: none;
+        border-inline-start: 1px solid var(--color-border-primary);
+      }
+    }
+  }
+
+  .half-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-s);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .label {
+    margin: 0;
+    font: var(--font-s);
+    color: var(--color-content-secondary);
+  }
+
+  .source {
+    font: 600 var(--font-size-2xs) / 1.5 var(--font-family-code);
+    color: var(--color-content-secondary);
+  }
+
+  .name {
+    align-self: start;
+    max-inline-size: 100%;
+    font: 600 var(--font-size-xl) / 1.2 var(--font-family-title);
+    color: var(--color-content-primary);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-content-brand);
+      }
+    }
+  }
+
+  /* In place of the margin that MutantDiff of size l keeps for a page. */
+  .half > .diff {
+    margin-block: var(--space-xs);
+  }
+
+  .caption {
+    margin: 0;
+    font: var(--font-s);
+    color: var(--color-content-secondary);
+  }
+
+  .names {
+    display: flex;
+    flex-flow: row wrap;
+    gap: var(--space-xs);
+    padding-inline-start: 0;
+    margin-block: var(--space-xs) 0;
+    list-style-type: '';
+  }
+
+  .item {
+    display: grid;
+    max-inline-size: 100%;
+    margin-block: 0;
+  }
+
+  /* A long name wraps instead of leaving the panel. */
+  .names :global(.badge) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .action {
+    inline-size: 180px;
+    padding-block-start: var(--space-m);
+    margin-block-start: auto;
+
+    @media (width >= 480px) {
+      inline-size: 200px;
+    }
+  }
+</style>

@@ -1,0 +1,33 @@
+import { defineConfig } from 'cspell'
+
+export default defineConfig({
+  words: [
+    'apng',
+    'azat',
+    'changelogen',
+    'changelogithub',
+    'codeberg',
+    'feff',
+    'fediverse',
+    'frontmatter',
+    'licence',
+    'lightningcss',
+    'llms',
+    'metas',
+    'moopress',
+    'mootant',
+    'mootantjs',
+    'nojekyll',
+    'noninteractive',
+    'nosniff',
+    'shiki',
+    'shikijs',
+    'takumi',
+    'usefathom',
+    'wordmark',
+  ],
+  ignorePaths: ['.github', 'changelog.md', 'pnpm-lock.yaml', 'tsconfig.json'],
+  dictionaries: ['css', 'html', 'node', 'npm', 'typescript'],
+  useGitignore: true,
+  language: 'en',
+})

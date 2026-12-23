@@ -1,0 +1,42 @@
+---
+import type { GuidePart } from '../../utils/get-getting-started'
+
+interface Props {
+  /**
+   * Words, code and links of a paragraph or a table cell.
+   */
+  parts: readonly GuidePart[]
+}
+
+let { parts } = Astro.props
+
+/**
+ * Picks the attributes of a link. A page of the site has a path; another site
+ * opens in a new tab, as the links of the Markdown pages do.
+ *
+ * @param url - Address of the link.
+ * @returns Attributes of the `a` element.
+ */
+function getLinkAttributes(url: string): Record<string, string> {
+  return url.startsWith('/') ?
+      { href: url }
+    : { rel: 'noopener noreferrer', target: '_blank', href: url }
+}
+---
+
+{
+  /* Each part is written without spaces around it, so no space comes before
+     the punctuation after code or a link. */
+  parts.map(part => {
+    if (part.type === 'text') {
+      return part.value
+    }
+    if (part.type === 'code') {
+      return <code>{part.value}</code>
+    }
+    let content = part.content.map(child =>
+      child.type === 'code' ? <code>{child.value}</code> : child.value,
+    )
+    return <a {...getLinkAttributes(part.url)}>{content}</a>
+  })
+}

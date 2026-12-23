@@ -1,0 +1,102 @@
+---
+import data from 'virtual:moopress/data'
+
+import type { NavigationSection } from '../../utils/get-navigation'
+
+import SidebarLinkBlock from './SidebarLinkBlock.astro'
+import sidebarScroll from './sidebar-scroll.js?raw'
+
+interface Props {
+  /**
+   * Sections of the navigation.
+   */
+  navigation: NavigationSection[]
+
+  /**
+   * Whether this is the copy in the menu of small screens.
+   */
+  isMobileOnly?: boolean
+
+  /**
+   * Address of the current page.
+   */
+  current: string
+}
+
+let { isMobileOnly = false, navigation, current } = Astro.props
+
+/* The script runs inline, right after the sidebar, so the scroll position
+   comes back before the first paint. The policy of the page allows it by its
+   hash, so the script stays the same on every site and reads the key of the
+   site from the sidebar. */
+if (!isMobileOnly) {
+  let encoder = new TextEncoder()
+  let digest = await crypto.subtle.digest(
+    'SHA-256',
+    encoder.encode(sidebarScroll),
+  )
+  let hash = btoa(String.fromCodePoint(...new Uint8Array(digest)))
+  Astro.csp?.insertScriptHash(`sha256-${hash}`)
+}
+---
+
+<nav
+  class:list={['sidebar', isMobileOnly && 'menu-mobile-only']}
+  aria-label="Docs"
+>
+  <div
+    data-scroll-key={isMobileOnly ? undefined : data.base}
+    data-scrollbar={isMobileOnly ? undefined : ''}
+    class="content"
+  >
+    {navigation.map(section => (
+      <SidebarLinkBlock
+        {...section}
+        {current}
+      />
+    ))}
+  </div>
+</nav>
+
+{!isMobileOnly && (
+  <script
+    set:html={sidebarScroll}
+    is:inline
+  />
+)}
+
+<style>
+  .sidebar {
+    display: none;
+
+    @media (width >= 800px) {
+      display: block;
+      border-inline-end: 1px solid var(--color-border-primary);
+    }
+  }
+
+  .menu-mobile-only {
+    display: block;
+
+    @media (width >= 800px) {
+      display: none;
+    }
+  }
+
+  .content {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-m);
+
+    @media (width >= 800px) {
+      position: sticky;
+      inset-block-start: var(--header-block-size);
+      max-block-size: calc(100dvb - var(--header-block-size));
+      padding-block: var(--space-l);
+      padding-inline: var(--space-2xs) var(--space-s);
+      margin-inline-start: calc(0px - var(--space-s) - var(--space-2xs));
+      overflow-block: auto;
+      scrollbar-width: thin;
+    }
+  }
+</style>

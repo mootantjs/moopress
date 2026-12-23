@@ -1,0 +1,8 @@
+{
+  "name": "mootant-plugin-timers",
+  "version": "0.1.0",
+  "description": "Timer mutators for Mootant",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js"
+}

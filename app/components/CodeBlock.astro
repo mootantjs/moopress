@@ -1,0 +1,53 @@
+---
+import IconCopyCheck from '@mootant/design/icons/copy-check.svg'
+import IconCopy from '@mootant/design/icons/copy.svg'
+import { shikiTheme } from '@mootant/design'
+import { Code } from 'astro:components'
+
+import { transformerNoTimeLimit } from '../utils/transformer-no-time-limit'
+import CopyButtons from './CopyButtons.astro'
+
+interface Props {
+  /**
+   * Language of the code for highlighting: `ts`, `tsx` for code with JSX, or
+   * `sh` for shell commands.
+   */
+  lang: 'tsx' | 'ts' | 'sh'
+
+  /**
+   * Event that a copy sends to the analytics.
+   */
+  event: string
+
+  /**
+   * Code to show.
+   */
+  code: string
+}
+
+let { event, code, lang } = Astro.props
+
+/* A single shell line gets the class of a command, which shows the prompt, as
+   the Markdown plugin does for the code blocks of the pages and as mootant.org
+   does. */
+let isCommand = lang === 'sh' && !code.trim().includes('\n')
+---
+
+<div class:list={['code-block', { command: isCommand }]}>
+  <Code
+    transformers={[transformerNoTimeLimit()]}
+    theme={shikiTheme}
+    {code}
+    {lang}
+  />
+  <button
+    aria-label="Copy code"
+    class="copy-button"
+    data-event={event}
+    type="button"
+  >
+    <IconCopy aria-hidden="true" />
+    <IconCopyCheck aria-hidden="true" />
+  </button>
+</div>
+<CopyButtons />

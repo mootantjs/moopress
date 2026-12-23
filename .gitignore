@@ -1,0 +1,44 @@
+# AI
+
+.agents/
+.claude/
+.serena/
+.crush/
+*crush.json
+skills-lock.json
+
+# Astro
+.astro/
+
+# Build
+
+dist/
+
+# Editor
+
+.vscode/
+.vim/
+.idea/
+
+# Moopress
+
+.moopress/
+
+# Node.js
+
+.pnpm_store/
+node_modules/
+.nvmrc
+
+# Mise
+
+mise.local.toml
+mise.*.local.toml
+
+# Test
+
+coverage/
+
+# Misc
+
+.DS_Store

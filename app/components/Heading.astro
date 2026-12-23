@@ -1,0 +1,28 @@
+---
+import IconHash from '@mootant/design/icons/hash.svg'
+
+interface Props {
+  /**
+   * Text of the heading.
+   */
+  title: string
+
+  /**
+   * Anchor of the heading.
+   */
+  id: string
+}
+
+let { title, id } = Astro.props
+---
+
+<div class="heading">
+  <h2 {id}>{title}</h2>
+  <a
+    aria-label={`Link to ${title}`}
+    class="heading-anchor"
+    href={`#${id}`}
+  >
+    <IconHash aria-hidden="true" />
+  </a>
+</div>

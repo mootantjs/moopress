@@ -1,0 +1,251 @@
+---
+import Typography from '@mootant/design/components/Typography.astro'
+import Container from '@mootant/design/components/Container.astro'
+import Command from '@mootant/design/components/Command.astro'
+import Button from '@mootant/design/components/Button.astro'
+import data from 'virtual:moopress/data'
+
+import type { Site } from '../../data/load-site'
+
+import { PAGES } from '../../utils/get-site-pages'
+import { joinUrl } from '../../utils/join-url'
+import CodeBlock from '../CodeBlock.astro'
+
+interface Props {
+  /**
+   * Data of the site.
+   */
+  site: Site
+}
+
+let { plugin, setup } = Astro.props.site
+
+let counts = [
+  [plugin.mutators.length, 'mutator', 'mutators'],
+  [plugin.presets.length, 'preset', 'presets'],
+] as const
+let summary = counts
+  .filter(([count]) => count > 0)
+  .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
+  .join(' · ')
+/* The code shrinks on narrow screens to keep its longest line in view, down
+   to 0.75rem, and scrolls when even that is too wide. */
+let columns = Math.max(...setup.config.split('\n').map(line => line.length))
+---
+
+<section class="hero">
+  <Container class="content">
+    <div class="info">
+      <span class="summary">{summary}</span>
+      <Typography
+        color="primary"
+        class="title"
+        align="start"
+        size="4xl"
+        tag="h1"
+        bold
+      >
+        {data.title}
+      </Typography>
+      <Typography
+        align="start"
+        size="l"
+      >
+        {data.description}
+      </Typography>
+      <div class="actions">
+        <div class="buttons">
+          <div class="action">
+            <Button
+              href={joinUrl(data.base, PAGES.gettingStarted.path)}
+              data-track="getting started: opened from hero"
+              color="primary"
+              tag="a"
+              full
+            >
+              Get Started
+            </Button>
+          </div>
+          {data.repository && (
+            <div class="action">
+              <Button
+                data-track="github: opened from hero"
+                href={data.repository.url}
+                rel="noopener noreferrer"
+                color="secondary"
+                target="_blank"
+                tag="a"
+                full
+              >
+                View on GitHub
+              </Button>
+            </div>
+          )}
+        </div>
+        <Command
+          copyEvent="install command: copied"
+          command={setup.install}
+          class="install"
+        />
+        {setup.privateNote !== null && (
+          <Typography
+            align="start"
+            size="s"
+          >
+            {setup.privateNote.replaceAll('`', '')}
+          </Typography>
+        )}
+      </div>
+    </div>
+    <figure
+      style={`--columns: ${columns}`}
+      class="config"
+    >
+      <figcaption class="file">mootant.config.ts</figcaption>
+      <CodeBlock
+        event="config: copied"
+        code={setup.config}
+        lang="ts"
+      />
+    </figure>
+  </Container>
+</section>
+
+<style>
+  .hero {
+    padding-block: var(--space-2xl);
+  }
+
+  /* No align-items here: the frame of the code stretches to the text next to
+     it, so both columns end at the same height. */
+  .content {
+    display: grid;
+    gap: var(--space-xl);
+
+    @media (width >= 1152px) {
+      grid-template-columns: [info] 1fr [output] 1fr;
+    }
+  }
+
+  .info {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-m);
+    min-inline-size: 0;
+  }
+
+  .summary {
+    font: 600 var(--font-size-2xs) / 2 var(--font-family-code);
+    color: var(--color-content-secondary);
+    text-transform: uppercase;
+  }
+
+  .hero .title {
+    line-height: 1.2;
+  }
+
+  .actions {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-m);
+    align-self: start;
+    max-inline-size: 100%;
+    margin-block-start: var(--space-m);
+  }
+
+  .buttons {
+    display: flex;
+    flex-flow: row wrap;
+    gap: var(--space-m);
+  }
+
+  .action {
+    inline-size: 180px;
+
+    @media (width >= 480px) {
+      inline-size: 200px;
+    }
+  }
+
+  .install {
+    margin-block-start: var(--space-xs);
+
+    /* A long command scrolls, and the button keeps its size. */
+    & :global(.copy-button) {
+      flex-shrink: 0;
+    }
+  }
+
+  .config {
+    min-inline-size: 0;
+    max-inline-size: 40rem;
+    margin: 0;
+    container-type: inline-size;
+    overflow: clip;
+    background: var(--color-code-background);
+    border: 1px solid var(--color-border-primary);
+    border-radius: var(--border-radius-m);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        border-color 300ms,
+        box-shadow 300ms;
+    }
+
+    /* The figure clips the focus ring of the code to a line under the file
+       name, so the figure shows the ring around itself, as details in
+       styles/article.css of @mootant/design does for its summary. */
+    &:has(:global(pre:focus-visible)) {
+      border-color: var(--color-border-brand);
+      box-shadow: 0 0 0 3px var(--color-border-brand);
+    }
+
+    /* The first line ends before the copy button and scrolls there, not under
+       it, as the lines next to the button in layouts/Content.astro do. */
+    & :global(pre) {
+      --corner-start: calc(100% - 36px - var(--space-xs) * 2);
+      --corner-end: calc(var(--space-l) + 1lh);
+      padding-block: var(--space-l);
+      font-size: clamp(
+        0.75rem,
+        (100cqi - var(--space-m) - 36px - 2 * var(--space-xs)) /
+          (var(--columns) * 0.6),
+        var(--font-size-code)
+      );
+      border: none;
+      border-radius: 0;
+      clip-path: polygon(
+        0 0,
+        var(--corner-start) 0,
+        var(--corner-start) var(--corner-end),
+        100% var(--corner-end),
+        100% 100%,
+        0 100%
+      );
+
+      &:focus-visible {
+        box-shadow: none;
+      }
+    }
+
+    & :global(code) {
+      font-size: inherit;
+    }
+
+    /* With a mouse, the button shows only under the pointer or with the focus.
+       The code has the whole frame until then. */
+    &:not(:hover, :has(:global(.copy-button:focus-visible))) :global(pre) {
+      @media (hover: hover) {
+        clip-path: none;
+      }
+    }
+  }
+
+  .file {
+    padding: var(--space-xs) var(--space-m);
+    font: 600 var(--font-size-2xs) / 1.5 var(--font-family-code);
+    color: var(--color-content-secondary);
+    background: var(--color-background-secondary-hover);
+    border-block-end: 1px solid var(--color-border-primary);
+  }
+</style>

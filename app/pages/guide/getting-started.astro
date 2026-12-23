@@ -1,0 +1,46 @@
+---
+import type { MarkdownHeading } from 'astro'
+
+import data from 'virtual:moopress/data'
+
+import { getGuideDescription, PAGES } from '../../utils/get-site-pages'
+import GuideSection from '../../components/Guide/GuideSection.astro'
+import { getGettingStarted } from '../../utils/get-getting-started'
+import GuideText from '../../components/Guide/GuideText.astro'
+import Content from '../../layouts/Content.astro'
+import { loadSite } from '../../data/load-site'
+
+let { mutators, plugin, setup } = await loadSite()
+
+/* The Markdown version of the page and its search sections come from the same
+   lead and sections. */
+let guide = getGettingStarted({
+  package: data.package,
+  title: data.title,
+  site: data.site,
+  base: data.base,
+  mutators,
+  plugin,
+  setup,
+})
+let headings: MarkdownHeading[] = guide.sections.map(({ title, id }) => ({
+  text: title,
+  depth: 2,
+  slug: id,
+}))
+---
+
+<Content
+  description={getGuideDescription(mutators.length > 0)}
+  title={PAGES.gettingStarted.title}
+  page={PAGES.gettingStarted.path}
+  {headings}
+>
+  <h1>{PAGES.gettingStarted.title}</h1>
+  <p class="lead">
+    <GuideText parts={guide.lead} />
+  </p>
+  {guide.sections.map(section => (
+    <GuideSection {section} />
+  ))}
+</Content>

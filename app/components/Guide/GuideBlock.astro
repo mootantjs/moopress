@@ -1,0 +1,72 @@
+---
+import type { GuideBlock } from '../../utils/get-getting-started'
+
+import CodeBlock from '../CodeBlock.astro'
+import GuideText from './GuideText.astro'
+
+interface Props {
+  /**
+   * Paragraph, command, code or table of a section of Getting started.
+   */
+  block: GuideBlock
+}
+
+let { block } = Astro.props
+---
+
+{block.type === 'paragraph' && (
+  <p>
+    <GuideText parts={block.parts} />
+  </p>
+)}
+{block.type === 'command' && (
+  <CodeBlock
+    code={block.command}
+    event={block.event}
+    lang="sh"
+  />
+)}
+{block.type === 'code' && (
+  <CodeBlock
+    lang={block.language}
+    event={block.event}
+    code={block.code}
+  />
+)}
+{/* The roles keep the table a table for screen readers on narrow screens,
+  where the CSS shows its rows as a stack, as the tables of the pages have. */}
+{/* eslint-disable astro/jsx-a11y/no-redundant-roles, astro/jsx-a11y/no-interactive-element-to-noninteractive-role -- CSS that stacks the rows takes the implicit roles away. */}
+{block.type === 'table' && (
+  <table
+    class="stacked"
+    role="table"
+  >
+    <thead role="rowgroup">
+      <tr role="row">
+        {block.header.map(title => (
+          <th
+            role="columnheader"
+            scope="col"
+          >
+            {title}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {block.rows.map(row => (
+        <tr role="row">
+          {row.map((cell, index) => (
+            <td
+              data-label={index > 0 ? block.header[index] : undefined}
+              role="cell"
+            >
+              <GuideText parts={cell} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+{/* eslint-enable astro/jsx-a11y/no-redundant-roles, astro/jsx-a11y/no-interactive-element-to-noninteractive-role */}

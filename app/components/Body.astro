@@ -1,0 +1,20 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import Body from '@mootant/design/components/Body.astro'
+import data from 'virtual:moopress/data'
+
+type Props = HTMLAttributes<'body'>
+---
+
+{/* A slot inside a condition still counts as passed, so without a banner the
+  body gets no banner slot at all. */}
+{data.banner ?
+  <Body {...Astro.props}>
+    <Fragment slot="banner">{data.banner}</Fragment>
+    <slot />
+  </Body>
+: <Body {...Astro.props}>
+    <slot />
+  </Body>
+}

@@ -1,0 +1,25 @@
+---
+import type { SiteData } from '../../core/astro/site-data'
+
+import AnalyticsEvents from './AnalyticsEvents.astro'
+
+interface Props {
+  /**
+   * Fathom options from the configuration.
+   */
+  fathom: NonNullable<SiteData['analytics']['fathom']>
+}
+
+let { fathom } = Astro.props
+---
+
+<script
+  data-canonical={fathom.canonical ? undefined : 'false'}
+  data-honor-dnt={fathom.honorDnt ? 'true' : undefined}
+  data-auto={fathom.auto ? undefined : 'false'}
+  data-site={fathom.site}
+  src={fathom.script}
+  is:inline
+  defer
+></script>
+{fathom.events && <AnalyticsEvents />}

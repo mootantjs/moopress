@@ -1,0 +1,73 @@
+---
+import Html from '@mootant/design/components/Html.astro'
+import data from 'virtual:moopress/data'
+
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import { loadSite } from '../data/load-site'
+import Head from '../components/Head.astro'
+import Body from '../components/Body.astro'
+import { joinUrl } from '../utils/join-url'
+
+interface Props {
+  /**
+   * Words for search engines.
+   */
+  keywords?: undefined | string[]
+
+  /**
+   * Kind of the page for link previews.
+   */
+  type?: 'article' | 'website'
+
+  /**
+   * Description for search engines and link previews.
+   */
+  description: string
+
+  /**
+   * Title of the page. On the home page it follows the name of the site.
+   */
+  title?: string
+
+  /**
+   * Path of the page from the root of the site, such as `mutators`; empty for
+   * the home page.
+   */
+  page: string
+}
+
+let { type = 'website', description, keywords, title, page } = Astro.props
+
+let { navigation, mutators } = await loadSite()
+let current = joinUrl(data.base, page)
+---
+
+<Html lang="en">
+  <Head
+    {description}
+    {keywords}
+    {title}
+    {type}
+    {page}
+  />
+  <Body class="app">
+    <Header
+      {navigation}
+      {current}
+    />
+    <slot />
+    <Footer
+      hasMutators={mutators.length > 0}
+      isHome={page === ''}
+    />
+  </Body>
+</Html>
+
+<style>
+  .app {
+    display: flex;
+    flex-flow: column nowrap;
+    min-block-size: 100dvb;
+  }
+</style>

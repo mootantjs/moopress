@@ -1,0 +1,30 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import MutatorCards from '@mootant/design/components/MutatorCards.astro'
+import data from 'virtual:moopress/data'
+
+import type { Site } from '../data/load-site'
+
+import { PAGES } from '../utils/get-site-pages'
+import { joinUrl } from '../utils/join-url'
+
+type Props = {
+  /**
+   * Mutators with their pages, in the order of the cards.
+   */
+  mutators: Site['mutators']
+} & HTMLAttributes<'ul'>
+
+let { mutators, ...attributes } = Astro.props
+---
+
+<MutatorCards
+  mutators={mutators.map(({ mutator, entry }) => ({
+    href: joinUrl(data.base, `${PAGES.mutators.path}/${mutator.name}`),
+    shortDescription: entry.data.shortDescription,
+    example: entry.data.example,
+    title: entry.data.title,
+  }))}
+  {...attributes}
+/>

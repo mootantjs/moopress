@@ -1,0 +1,2 @@
+bin/** linguist-detectable=false
+test/fixtures/** text=auto eol=lf

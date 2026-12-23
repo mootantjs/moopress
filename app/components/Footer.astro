@@ -1,0 +1,108 @@
+---
+import IconMastodon from '@mootant/design/icons/mastodon.svg'
+import Footer from '@mootant/design/components/Footer.astro'
+import IconBluesky from '@mootant/design/icons/bluesky.svg'
+import IconGithub from '@mootant/design/icons/github.svg'
+import IconX from '@mootant/design/icons/x.svg'
+import data from 'virtual:moopress/data'
+
+import { getFooterSections } from '../utils/get-footer-sections'
+import { getLicenseName } from '../utils/get-license-name'
+
+interface Props {
+  /**
+   * Whether the plugin has mutators, and so a page that lists them.
+   */
+  hasMutators: boolean
+
+  /**
+   * Whether the footer lists the pages of the site and of Mootant. They end the
+   * home page, while other pages have a sidebar.
+   */
+  isHome: boolean
+}
+
+let { hasMutators, isHome } = Astro.props
+
+let { repository, license, author } = data
+let icons = {
+  mastodon: IconMastodon,
+  bluesky: IconBluesky,
+  github: IconGithub,
+  x: IconX,
+}
+let socialLinks = data.socialLinks.map(({ network, title, url }) => ({
+  icon: icons[network],
+  href: url,
+  title,
+}))
+let sections =
+  isHome ?
+    getFooterSections({
+      contributing: data.contributing !== null,
+      repository: repository?.url ?? null,
+      changelog: data.changelog !== null,
+      mutators: hasMutators,
+      base: data.base,
+    })
+  : []
+let licenseName = license && getLicenseName(license.expression)
+let contributorsUrl =
+  repository ? `${repository.url}/graphs/contributors?all=1` : null
+/* The copyright line names the author and the contributors, as on
+   mootant.org, so a site without an author has none. It is for the year the
+   site was built. */
+let buildDate = new Date()
+let year = buildDate.getFullYear()
+let footer = {
+  homeLabel: `${data.siteName} Home`,
+  homeHref: data.base,
+  socialLinks,
+  sections,
+}
+---
+
+{/* The design adds room for the lines under the links whenever the footer
+  has content, so a site without a license and an author passes none. */}
+{license || author ?
+  <Footer {...footer}>
+    {license && (
+      <p>
+        Released under{' '}
+        {license.url ?
+          <a
+            rel="noopener noreferrer"
+            href={license.url}
+            target="_blank"
+          >
+            {licenseName}
+          </a>
+        : licenseName}
+      </p>
+    )}
+    {author && (
+      <p>
+        Copyright © {year}{' '}
+        {author.url ?
+          <a
+            rel="noopener noreferrer"
+            href={author.url}
+            target="_blank"
+          >
+            {author.name}
+          </a>
+        : author.name}{' '}
+        &{' '}
+        {contributorsUrl ?
+          <a
+            rel="noopener noreferrer"
+            href={contributorsUrl}
+            target="_blank"
+          >
+            Contributors
+          </a>
+        : 'Contributors'}
+      </p>
+    )}
+  </Footer>
+: <Footer {...footer} />}

@@ -1,0 +1,48 @@
+---
+import type { GuideSection } from '../../utils/get-getting-started'
+
+import GuideBlock from './GuideBlock.astro'
+import Heading from '../Heading.astro'
+
+interface Props {
+  /**
+   * Section of Getting started with its heading and blocks.
+   */
+  section: GuideSection
+}
+
+let { section } = Astro.props
+---
+
+<section class:list={[{ step: section.step }]}>
+  <Heading
+    title={section.title}
+    id={section.id}
+  />
+  {section.blocks.map(block => (
+    <GuideBlock {block} />
+  ))}
+</section>
+
+<style>
+  /* The steps of the setup are numbered as the steps of Getting started on
+     mootant.org (styles/article.css of the site), and the last one has the
+     color of the brand. */
+  .step {
+    padding-block-start: var(--space-m);
+    counter-increment: step;
+    border-block-start: 2px solid var(--color-border-primary);
+
+    &::before {
+      display: block;
+      margin-block-end: var(--space-xs);
+      font: 600 var(--font-size-2xs) / 1.5 var(--font-family-code);
+      color: var(--color-content-secondary);
+      content: counter(step, decimal-leading-zero);
+    }
+
+    &:has(+ :not(.step)) {
+      border-block-start-color: var(--color-border-brand);
+    }
+  }
+</style>

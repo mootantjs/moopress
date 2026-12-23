@@ -1,0 +1,48 @@
+---
+import type { CollectionEntry } from 'astro:content'
+
+import MutantDiff from '@mootant/design/components/MutantDiff.astro'
+import data from 'virtual:moopress/data'
+import { render } from 'astro:content'
+
+import type { MutatorPage } from '../../utils/match-mutator-pages'
+
+import { encodePath } from '../../utils/encode-path'
+import { PAGES } from '../../utils/get-site-pages'
+import Content from '../../layouts/Content.astro'
+import { loadSite } from '../../data/load-site'
+
+type Props = MutatorPage<CollectionEntry<'mutators'>>
+
+export async function getStaticPaths() {
+  let { mutators } = await loadSite()
+  return mutators.map(page => ({
+    params: { name: page.mutator.name },
+    props: page,
+  }))
+}
+
+let { mutator, entry } = Astro.props
+
+let { remarkPluginFrontmatter, Content: Body, headings } = await render(entry)
+let editUrl =
+  data.repository ?
+    `${data.repository.editUrl}${encodePath(`${data.docs}/${mutator.name}.md`)}`
+  : null
+---
+
+<Content
+  page={`${PAGES.mutators.path}/${mutator.name}`}
+  description={entry.data.description}
+  keywords={entry.data.keywords}
+  title={entry.data.title}
+  {headings}
+  {editUrl}
+>
+  <h1 id={remarkPluginFrontmatter['titleId']}>{entry.data.title}</h1>
+  <MutantDiff
+    {...entry.data.example}
+    size="l"
+  />
+  <Body />
+</Content>

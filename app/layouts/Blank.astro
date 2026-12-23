@@ -1,0 +1,42 @@
+---
+import Html from '@mootant/design/components/Html.astro'
+import data from 'virtual:moopress/data'
+
+import Head from '../components/Head.astro'
+import Body from '../components/Body.astro'
+
+interface Props {
+  /**
+   * Title of the page.
+   */
+  title: string
+
+  /**
+   * Path of the page from the root of the site, such as `404`, which names its
+   * Markdown version.
+   */
+  page: string
+}
+
+let { title, page } = Astro.props
+---
+
+<Html lang="en">
+  <Head
+    description={data.description}
+    image={false}
+    {title}
+    {page}
+  />
+  <Body class="page">
+    <slot />
+  </Body>
+</Html>
+
+<style>
+  .page {
+    display: flex;
+    flex-flow: column nowrap;
+    min-block-size: 100dvb;
+  }
+</style>

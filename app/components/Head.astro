@@ -1,0 +1,165 @@
+---
+import Head from '@mootant/design/components/Head.astro'
+import data from 'virtual:moopress/data'
+import '@mootant/design/styles/index.css'
+
+import { getSocialMeta } from '../utils/get-social-meta'
+import { getPageUrls } from '../utils/get-page-urls'
+import { joinUrl } from '../utils/join-url'
+import Analytics from './Analytics.astro'
+
+interface Props {
+  /**
+   * Words for search engines.
+   */
+  keywords?: undefined | string[]
+
+  /**
+   * Kind of the page for link previews.
+   */
+  type?: 'article' | 'website'
+
+  /**
+   * Description for search engines and link previews.
+   */
+  description: string
+
+  /**
+   * Whether the page has a social image. Default: `true`.
+   */
+  image?: boolean
+
+  /**
+   * Title of the page. On the home page it follows the name of the site.
+   */
+  title?: string
+
+  /**
+   * Path of the page from the root of the site, such as `mutators`, which names
+   * its Markdown version and its social image: empty for the home page, `404`
+   * for the page of missing addresses.
+   */
+  page: string
+}
+
+let {
+  image: hasImage = true,
+  type = 'website',
+  description,
+  keywords,
+  title,
+  page,
+} = Astro.props
+
+let urls = getPageUrls(data.base, page)
+/* Link previews need absolute addresses, which only a known site gives. */
+let site = data.site === null ? null : new URL(data.site)
+/* The address that Astro knows does not tell a page named `index` from its
+   directory. */
+let canonical = site ? new URL(urls.page, site) : undefined
+let image = hasImage && site ? new URL(urls.image, site) : undefined
+let markdownUrl = site ? new URL(urls.markdown, site) : null
+let markdown = markdownUrl?.href ?? urls.markdown
+let social = getSocialMeta(data.accounts)
+let fathom = import.meta.env.PROD ? data.analytics.fathom : null
+let icons = [
+  { file: 'favicon-light', scheme: 'light' },
+  { file: 'favicon-dark', scheme: 'dark' },
+]
+---
+
+<Head
+  imageAlt={`Cover for ${title ?? data.siteName}`}
+  author={data.author?.name}
+  siteName={data.siteName}
+  {description}
+  {canonical}
+  {keywords}
+  {image}
+  {title}
+  {type}
+  csp
+>
+  {icons.map(({ scheme, file }) => (
+    <>
+      <link
+        media={`(prefers-color-scheme: ${scheme})`}
+        href={joinUrl(data.base, `${file}.ico`)}
+        sizes="any"
+        rel="icon"
+      />
+      <link
+        media={`(prefers-color-scheme: ${scheme})`}
+        href={joinUrl(data.base, `${file}.svg`)}
+        type="image/svg+xml"
+        rel="icon"
+      />
+    </>
+  ))}
+  <link
+    href={joinUrl(data.base, 'apple-touch-icon.png')}
+    rel="apple-touch-icon"
+  />
+  <link
+    href={joinUrl(data.base, 'manifest.webmanifest')}
+    rel="manifest"
+  />
+  {data.site && (
+    <link
+      href={joinUrl(data.base, 'sitemap-index.xml')}
+      rel="sitemap"
+    />
+  )}
+  <link
+    type="text/markdown"
+    href={markdown}
+    rel="alternate"
+  />
+  {data.accounts.map(account => (
+    <link
+      href={account.url}
+      rel="me"
+    />
+  ))}
+  {image && (
+    <>
+      <meta
+        property="og:image:type"
+        content="image/png"
+      />
+      <meta
+        property="og:image:width"
+        content="1200"
+      />
+      <meta
+        property="og:image:height"
+        content="630"
+      />
+    </>
+  )}
+  {type === 'article' && (
+    <>
+      <meta
+        property="article:section"
+        content="Technology"
+      />
+      <meta
+        property="article:opinion"
+        content="true"
+      />
+    </>
+  )}
+  {social.twitter && (
+    <meta
+      content={social.twitter}
+      name="twitter:site"
+    />
+  )}
+  {social.fediverse && (
+    <meta
+      content={social.fediverse}
+      name="fediverse:creator"
+    />
+  )}
+  {fathom && <Analytics {fathom} />}
+</Head>
