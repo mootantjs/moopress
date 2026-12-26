@@ -169,11 +169,6 @@ let columns = Math.max(...setup.config.split('\n').map(line => line.length))
 
   .install {
     margin-block-start: var(--space-xs);
-
-    /* A long command scrolls, and the button keeps its size. */
-    & :global(.copy-button) {
-      flex-shrink: 0;
-    }
   }
 
   .config {
@@ -196,8 +191,8 @@ let columns = Math.max(...setup.config.split('\n').map(line => line.length))
        name, so the figure shows the ring around itself, as details in
        styles/article.css of @mootant/design does for its summary. */
     &:has(:global(pre:focus-visible)) {
-      border-color: var(--color-border-brand);
-      box-shadow: 0 0 0 3px var(--color-border-brand);
+      border-color: var(--color-border-focus);
+      box-shadow: 0 0 0 3px var(--color-border-focus);
     }
 
     /* The first line ends before the copy button and scrolls there, not under

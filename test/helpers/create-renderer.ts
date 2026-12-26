@@ -62,7 +62,7 @@ interface RendererOptions {
  * Attributes that every icon of `@mootant/design` has.
  */
 const ICON_ATTRIBUTES =
-  ' xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"'
+  ' xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"'
 
 /**
  * Directory with the icons of `@mootant/design`.

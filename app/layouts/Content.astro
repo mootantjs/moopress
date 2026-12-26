@@ -3,6 +3,7 @@ import type { MarkdownHeading } from 'astro'
 
 import TableOfContents from '@mootant/design/components/TableOfContents.astro'
 import Container from '@mootant/design/components/Container.astro'
+import Sidebar from '@mootant/design/components/Sidebar.astro'
 import data from 'virtual:moopress/data'
 import '@mootant/design/styles/article.css'
 
@@ -11,7 +12,6 @@ import ContentMarkdownLink from '../components/Content/ContentMarkdownLink.astro
 import ContentEditLink from '../components/Content/ContentEditLink.astro'
 import ContentOutline from '../components/Content/ContentOutline.astro'
 import ContentFooter from '../components/Content/ContentFooter.astro'
-import Sidebar from '../components/Sidebar/Sidebar.astro'
 import Breadcrumbs from '../components/Breadcrumbs.astro'
 import CopyButtons from '../components/CopyButtons.astro'
 import { getPageUrls } from '../utils/get-page-urls'
@@ -77,7 +77,7 @@ let { markdown } = getPageUrls(data.base, page)
 >
   <Container class="wrapper">
     <Sidebar
-      {navigation}
+      sections={navigation}
       {current}
     />
     <main
@@ -107,27 +107,6 @@ let { markdown } = getPageUrls(data.base, page)
     <TableOfContents headings={sections} />
   </Container>
   <CopyButtons />
-  <script>
-    /* The scrollbars of the sidebar and the table of contents show while they
-       scroll, then hide again. */
-    for (let element of document.querySelectorAll<HTMLElement>(
-      '[data-scrollbar]',
-    )) {
-      let hideTimer: ReturnType<typeof setTimeout> | undefined
-
-      element.addEventListener(
-        'scroll',
-        () => {
-          element.dataset['scrolling'] = ''
-          clearTimeout(hideTimer)
-          hideTimer = setTimeout(() => {
-            delete element.dataset['scrolling']
-          }, 700)
-        },
-        { passive: true },
-      )
-    }
-  </script>
 </Base>
 
 <style>
@@ -210,7 +189,7 @@ let { markdown } = getPageUrls(data.base, page)
       }
 
       &:has(pre:focus-visible) {
-        box-shadow: 0 0 0 3px var(--color-border-brand);
+        box-shadow: 0 0 0 3px var(--color-border-focus);
       }
 
       /* The lines next to the button end before it and scroll there, not under

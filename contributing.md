@@ -252,7 +252,7 @@ diff ../mootant-website/plugins/rehype-mutant-changes.ts core/markdown/rehype-mu
 ### File Naming
 
 - Kebab case for files: `get-page-urls.ts`
-- Pascal case for components: `Sidebar.astro`
+- Pascal case for components: `Breadcrumbs.astro`
 
 ## Security
 

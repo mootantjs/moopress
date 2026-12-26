@@ -12,8 +12,8 @@ describe('readIcon', () => {
         strokeLineJoin: 'round',
         stroke: 'currentColor',
         strokeLineCap: 'round',
-        viewBox: '0 0 24 24',
-        strokeWidth: '1.25',
+        viewBox: '0 0 256 256',
+        strokeWidth: '16',
         fill: 'none',
       },
       type: 'element',
@@ -24,11 +24,10 @@ describe('readIcon', () => {
         ?.filter(child => child.type === 'element')
         .map(child => child.properties?.['d']),
     ).toStrictEqual([
-      'M0 0h24v24H0z',
-      'M5 9l14 0',
-      'M5 15l14 0',
-      'M11 4l-4 16',
-      'M17 4l-4 16',
+      'M48,96H224',
+      'M176,40L144,216',
+      'M112,40L80,216',
+      'M32,160H208',
     ])
   })
 })
