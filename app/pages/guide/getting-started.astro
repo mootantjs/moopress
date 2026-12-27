@@ -10,7 +10,7 @@ import GuideText from '../../components/Guide/GuideText.astro'
 import Content from '../../layouts/Content.astro'
 import { loadSite } from '../../data/load-site'
 
-let { mutators, plugin, setup } = await loadSite()
+let { mutators, example, plugin, setup } = await loadSite()
 
 /* The Markdown version of the page and its search sections come from the same
    lead and sections. */
@@ -20,6 +20,7 @@ let guide = getGettingStarted({
   site: data.site,
   base: data.base,
   mutators,
+  example,
   plugin,
   setup,
 })

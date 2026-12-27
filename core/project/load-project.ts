@@ -109,16 +109,17 @@ export async function loadProject(
           branch: config.branch,
           source,
         }),
+    plugin: {
+      featuredMutator: config.plugin?.featuredMutator ?? null,
+      export: config.plugin?.export ?? null,
+      namespace,
+    },
     pluginEntry: resolveEntry({
       manifest: packageInfo.manifest,
       entry: config.plugin?.entry,
       source,
       root,
     }),
-    plugin: {
-      export: config.plugin?.export ?? null,
-      namespace,
-    },
     contributingFile: await findProjectFile(root, CONTRIBUTING_NAMES),
     changelogFile: await findProjectFile(root, CHANGELOG_NAMES),
     accounts: getAccounts(config.socialLinks, packageInfo.name),

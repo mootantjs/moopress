@@ -20,13 +20,14 @@ import { loadSite } from '../data/load-site'
  * @returns JSON array of search documents.
  */
 export const GET: APIRoute = async () => {
-  let { mutators, plugin, setup } = await loadSite()
+  let { mutators, example, plugin, setup } = await loadSite()
   let guide = getGettingStarted({
     package: data.package,
     title: data.title,
     site: data.site,
     base: data.base,
     mutators,
+    example,
     plugin,
     setup,
   })

@@ -15,7 +15,7 @@ import { loadSite } from '../data/load-site'
  * @returns Response with the list.
  */
 export const GET: APIRoute = async () => {
-  let { mutators, plugin, setup } = await loadSite()
+  let { mutators, example, plugin, setup } = await loadSite()
   let text = getLlmsText({
     pages: getSitePages({
       contributing: data.contributing !== null,
@@ -30,6 +30,7 @@ export const GET: APIRoute = async () => {
       site: data.site,
       base: data.base,
       mutators,
+      example,
       plugin,
       setup,
     }),

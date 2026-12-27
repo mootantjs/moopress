@@ -22,7 +22,12 @@ describe('validateConfig', () => {
         mastodon: 'https://mastodon.social/@mootantjs',
         x: 'https://x.com/mootantjs',
       },
-      plugin: { entry: './index.ts', namespace: 'react', export: 'react' },
+      plugin: {
+        featuredMutator: 'effect-dependencies',
+        entry: './index.ts',
+        namespace: 'react',
+        export: 'react',
+      },
       author: { url: 'https://example.com', name: 'Example Author' },
       banner: 'This plugin is in early development.',
       description: 'React mutators for Mootant',
@@ -80,7 +85,7 @@ describe('validateConfig', () => {
     expect(() =>
       validateConfig({ plugin: { name: 'react' } }, 'moopress.config.js'),
     ).toThrow(
-      'moopress.config.js: plugin.name is not a Moopress option. Use one of: plugin.entry, plugin.export, plugin.namespace.',
+      'moopress.config.js: plugin.name is not a Moopress option. Use one of: plugin.entry, plugin.export, plugin.featuredMutator, plugin.namespace.',
     )
     expect(() =>
       validateConfig({ analytics: { plausible: {} } }, 'moopress.config.js'),
@@ -153,7 +158,7 @@ describe('validateConfig', () => {
     }
   })
 
-  it.each(['entry', 'export', 'namespace'])(
+  it.each(['entry', 'export', 'featuredMutator', 'namespace'])(
     'requires plugin.%s to be a nonempty string',
     key => {
       for (let value of ['', '  ']) {

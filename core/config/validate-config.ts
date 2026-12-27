@@ -30,8 +30,8 @@ const KEYS = {
     'title',
   ],
   fathom: ['auto', 'canonical', 'events', 'honorDnt', 'script', 'site'],
+  plugin: ['entry', 'export', 'featuredMutator', 'namespace'],
   socialLinks: ['bluesky', 'github', 'mastodon', 'x'],
-  plugin: ['entry', 'export', 'namespace'],
   author: ['name', 'url'],
   analytics: ['fathom'],
 } as const

@@ -8,6 +8,14 @@ export interface Config {
    */
   plugin?: {
     /**
+     * Name of the mutator that the site shows as an example on the home page
+     * and in Getting started, such as `effect-dependencies`. The preset of
+     * Getting started must turn it on. Default: the one with the shortest
+     * example.
+     */
+    featuredMutator?: string
+
+    /**
      * Namespace in examples, as `react` in `plugins: { react }`. Default: taken
      * from the package name, such as `react` for `@mootant/plugin-react`, or
      * the name of the export.

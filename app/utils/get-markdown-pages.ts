@@ -49,6 +49,12 @@ interface MarkdownPagesInput {
   mutators: readonly MutatorEntry[]
 
   /**
+   * Mutator that Getting started names as an example, if the plugin has
+   * mutators.
+   */
+  example: MutatorEntry | undefined
+
+  /**
    * Peer dependencies of the plugin from `package.json`, which Getting started
    * names.
    */

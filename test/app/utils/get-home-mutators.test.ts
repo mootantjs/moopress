@@ -34,28 +34,24 @@ const NAMES = ['catch', 'finally', 'reject', 'resolve', 'then']
 
 describe('getHomeMutators', () => {
   it.each([1, CARD_LIMIT])('shows %i of a row of mutators as cards', count => {
+    let mutators = createMutators(NAMES.slice(0, count))
+
     expect(
-      getHomeMutators({
-        mutators: createMutators(NAMES.slice(0, count)),
-        preset: null,
-        base: '/',
-      }),
+      getHomeMutators({ example: mutators[0], base: '/', mutators }),
     ).toStrictEqual({ layout: 'cards' })
   })
 
   it('shows cards for a plugin without mutators', () => {
     expect(
-      getHomeMutators({ mutators: [], preset: null, base: '/' }),
+      getHomeMutators({ example: undefined, mutators: [], base: '/' }),
     ).toStrictEqual({ layout: 'cards' })
   })
 
-  it('shows the example of Getting started and every name', () => {
+  it('shows the example of the site and every name', () => {
+    let mutators = createMutators(NAMES)
+
     expect(
-      getHomeMutators({
-        preset: { mutators: ['reject', 'then'] },
-        mutators: createMutators(NAMES),
-        base: '/docs/',
-      }),
+      getHomeMutators({ example: mutators[2], base: '/docs/', mutators }),
     ).toStrictEqual({
       example: {
         description: 'Removes reject. Tests catch it by checking the result.',

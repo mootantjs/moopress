@@ -92,6 +92,7 @@ export interface SiteData {
    * Plugin settings from the configuration.
    */
   plugin: {
+    featuredMutator: string | null
     namespace: string | null
     export: string | null
   }

@@ -81,21 +81,25 @@ let plugin = createPlugin(
 )
 
 /**
+ * Mutators of the plugin with their pages.
+ */
+let mutators = [
+  createEntry(plugin, 'await-removal', {
+    body: '\n# await-removal\n\nThis mutator removes `await`.\n\n## Changes\n\nSee [promise-all](https://example.mootant.org/mutators/promise-all.md).\n',
+    example: { before: 'await saveUser(user)', after: 'saveUser(user)' },
+  }),
+  createEntry(plugin, 'promise-all', {
+    example: { before: 'Promise.all(tasks)', after: 'Promise.any(tasks)' },
+    body: 'This mutator replaces `Promise.all`.',
+  }),
+]
+
+/**
  * Data of a site with a known address, a repository, a contributing guide and a
  * changelog. The page of `await-removal` and the changelog start with a first
  * level heading of their own.
  */
 let input: Input = {
-  mutators: [
-    createEntry(plugin, 'await-removal', {
-      body: '\n# await-removal\n\nThis mutator removes `await`.\n\n## Changes\n\nSee [promise-all](https://example.mootant.org/mutators/promise-all.md).\n',
-      example: { before: 'await saveUser(user)', after: 'saveUser(user)' },
-    }),
-    createEntry(plugin, 'promise-all', {
-      example: { before: 'Promise.all(tasks)', after: 'Promise.any(tasks)' },
-      body: 'This mutator replaces `Promise.all`.',
-    }),
-  ],
   contributing:
     'Report bugs in [the issues](https://github.com/mootantjs/plugin-example/issues).\n\n## Development\n\nRun `pnpm test`.\n',
   changelog:
@@ -107,7 +111,9 @@ let input: Input = {
   siteName: 'Mootant Example Plugin',
   setup: getSetup(plugin, PACKAGE),
   title: 'Example Plugin',
+  example: mutators[0],
   base: '/',
+  mutators,
   plugin,
 }
 
@@ -372,6 +378,7 @@ describe('getMarkdownPages', () => {
     let markdown = getMarkdownPages({
       ...input,
       setup: getSetup(presets, { ...PACKAGE, private: true }),
+      example: undefined,
       plugin: presets,
       mutators: [],
     })
@@ -509,20 +516,20 @@ describe('getMarkdownPages', () => {
 
   it('writes relative links and leaves out what the project does not have', () => {
     let timers = createPlugin({}, ['timer-removal'])
+    let timer = createEntry(timers, 'timer-removal', {
+      example: { before: 'setTimeout(save, 1000)', after: '' },
+    })
     let minimal = getMarkdownPages({
       ...input,
-      mutators: [
-        createEntry(timers, 'timer-removal', {
-          example: { before: 'setTimeout(save, 1000)', after: '' },
-        }),
-      ],
       setup: getSetup(timers, { ...PACKAGE, name: 'mootant-plugin-timers' }),
       description: 'Timer mutators for Mootant',
       siteName: 'Mootant Timers Plugin',
       title: 'Timers Plugin',
       contributing: null,
+      mutators: [timer],
       repository: null,
       changelog: null,
+      example: timer,
       plugin: timers,
       base: '/docs/',
       site: null,

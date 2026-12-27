@@ -317,7 +317,7 @@ describe('build', () => {
     )
   }, 120_000)
 
-  it('shows more than a row of mutators in a panel', async () => {
+  it('shows the featured one of more than a row of mutators in a panel', async () => {
     let root = await copy('plugin')
     let plugin = await readFile(path.join(root, 'index.ts'), 'utf8')
     let page = await readFile(path.join(root, 'docs', 'promise-all.md'), 'utf8')
@@ -326,21 +326,25 @@ describe('build', () => {
         "'promise-all': promiseAll,",
         "'promise-all': promiseAll,\n    'promise-race': promiseAll,",
       ),
+      'moopress.config.ts':
+        "export default { plugin: { featuredMutator: 'promise-all' }, base: '/docs/' }\n",
       'docs/promise-race.md': page.replace(
         'title: promise-all',
         'title: promise-race',
       ),
-      'moopress.config.ts': "export default { base: '/docs/' }\n",
     })
 
     let { outDir } = await build({ root })
 
     let home = await readFile(path.join(outDir, 'index.html'), 'utf8')
     let links = listLinks(home)
-    expect(home).toContain('example/await-removal')
+    expect(home).toContain('example/promise-all')
     expect(links.filter(link => link.classes.includes('name'))).toStrictEqual([
-      { href: '/docs/mutators/await-removal', classes: ['name'], track: null },
+      { href: '/docs/mutators/promise-all', classes: ['name'], track: null },
     ])
+    await expect(
+      readFile(path.join(outDir, 'guide', 'getting-started.md'), 'utf8'),
+    ).resolves.toContain('such as `example/promise-all`.')
     expect(links.filter(link => link.classes.includes('badge'))).toStrictEqual(
       ['await-removal', 'catch-removal', 'promise-all', 'promise-race'].map(
         name => ({

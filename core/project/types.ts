@@ -7,6 +7,12 @@ export interface Project {
    */
   plugin: {
     /**
+     * Name of the mutator of the examples from the configuration, or null for
+     * the one with the shortest example.
+     */
+    featuredMutator: string | null
+
+    /**
      * Namespace from the configuration or the package name, or null to take the
      * export name.
      */

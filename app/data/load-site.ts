@@ -11,6 +11,7 @@ import type { PluginData } from '../utils/get-plugin'
 import type { Setup } from '../utils/get-setup'
 
 import { matchMutatorPages } from '../utils/match-mutator-pages'
+import { getExampleMutator } from '../utils/get-example-mutator'
 import { getNavigation } from '../utils/get-navigation'
 import { getPlugin } from '../utils/get-plugin'
 import { listPages } from '../utils/list-pages'
@@ -20,6 +21,12 @@ import { getSetup } from '../utils/get-setup'
  * Everything the pages of the site are built from.
  */
 export interface Site {
+  /**
+   * Mutator that the pages show as an example, or undefined for a plugin
+   * without mutators.
+   */
+  example: MutatorPage<CollectionEntry<'mutators'>> | undefined
+
   /**
    * Mutators with their pages, sorted by name.
    */
@@ -64,10 +71,16 @@ export async function loadSite(): Promise<Site> {
     changelog: data.changelog !== null,
     base: data.base,
   })
+  let setup = getSetup(plugin, data.package)
   return {
-    setup: getSetup(plugin, data.package),
+    example: getExampleMutator(mutators, {
+      featuredMutator: data.plugin.featuredMutator,
+      configFile: data.configFile,
+      preset: setup.preset,
+    }),
     navigation,
     mutators,
     plugin,
+    setup,
   }
 }

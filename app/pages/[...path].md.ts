@@ -36,7 +36,7 @@ export async function getStaticPaths(): Promise<
     props: Props
   }[]
 > {
-  let { mutators, plugin, setup } = await loadSite()
+  let { mutators, example, plugin, setup } = await loadSite()
   let pages = getMarkdownPages({
     mutators: mutators.map(({ mutator, entry }) => ({
       entry: {
@@ -58,6 +58,7 @@ export async function getStaticPaths(): Promise<
     title: data.title,
     site: data.site,
     base: data.base,
+    example,
     plugin,
     setup,
   })

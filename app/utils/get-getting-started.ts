@@ -4,7 +4,6 @@ import type { MutatorEntry } from './get-site-pages'
 import type { PluginData } from './get-plugin'
 import type { Setup } from './get-setup'
 
-import { getExampleMutator } from './get-example-mutator'
 import { getTurnOffConfig } from './get-turn-off-config'
 import { MUTATORS_LEAD, PAGES } from './get-site-pages'
 import { escapeMarkdown } from './escape-markdown'
@@ -98,6 +97,11 @@ interface GettingStartedInput {
      */
     optionalPeers: readonly string[]
   }
+
+  /**
+   * Mutator that the page names as an example, if the plugin has mutators.
+   */
+  example: MutatorEntry | undefined
 
   /**
    * Mutators with their pages, sorted by name.
@@ -277,8 +281,7 @@ const LIST_FORMAT = new Intl.ListFormat('en-GB')
  * @returns Sections, lead, Markdown and search sections of the page.
  */
 export function getGettingStarted(input: GettingStartedInput): GettingStarted {
-  let { mutators, plugin, setup } = input
-  let example = getExampleMutator(mutators, setup.preset)
+  let { example, plugin, setup } = input
   let [kind, count] =
     plugin.mutators.length > 0 ?
       ['mutator', plugin.mutators.length]
@@ -340,14 +343,14 @@ export function getSectionMarkdown(section: GuideSection): string {
 /**
  * Writes how to turn off a mutator in the configuration and how to skip the
  * mutants of one line with an ignore comment. The comment starts with `//`, so
- * the section takes the first mutator of the preset whose example is one line
- * of code where such a comment works: between tags it would be text, and a
- * comment covers only the next line. Without such a mutator, the section shows
- * the comment alone and names the forms for markup, as mootant.org does.
+ * the section needs a mutator whose example is one line of code where such a
+ * comment works: between tags it would be text, and a comment covers only the
+ * next line. It takes the mutator of the other examples, else the first such
+ * mutator of the preset. Without one, the section shows the comment alone and
+ * names the forms for markup, as mootant.org does.
  *
  * @param input - Mutators and setup of the plugin.
- * @param example - Mutator of the other examples, for a preset without a
- *   suitable one.
+ * @param example - Mutator of the other examples.
  * @returns The Turn off a mutator section.
  */
 function getTurnOffSection(
@@ -355,7 +358,7 @@ function getTurnOffSection(
   example: MutatorEntry,
 ): GuideSection {
   let { mutators, setup } = input
-  let suitable = mutators.find(
+  let suitable = [example, ...mutators].find(
     ({ mutator, entry }) =>
       (setup.preset?.mutators.includes(mutator.name) ?? true) &&
       CODE_LINE_PATTERN.test(entry.data.example.before.trim()),

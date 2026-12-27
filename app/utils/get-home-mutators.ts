@@ -1,7 +1,5 @@
 import type { MutatorEntry } from './get-site-pages'
-import type { PresetData } from './get-plugin'
 
-import { getExampleMutator } from './get-example-mutator'
 import { PAGES } from './get-site-pages'
 import { joinUrl } from './join-url'
 
@@ -55,9 +53,9 @@ interface MutatorExample extends MutatorLink {
  */
 interface HomeMutatorsInput {
   /**
-   * Preset that the configuration of the pages turns on, or null.
+   * Mutator that the pages show as an example, if the plugin has mutators.
    */
-  preset: Pick<PresetData, 'mutators'> | null
+  example: MutatorEntry | undefined
 
   /**
    * Mutators with their pages, sorted by name.
@@ -96,8 +94,7 @@ interface MutatorLink {
  * @returns The layout of the section and its data.
  */
 export function getHomeMutators(input: HomeMutatorsInput): HomeMutators {
-  let { mutators, preset, base } = input
-  let example = getExampleMutator(mutators, preset)
+  let { mutators, example, base } = input
   if (example === undefined || mutators.length <= CARD_LIMIT) {
     return { layout: 'cards' }
   }

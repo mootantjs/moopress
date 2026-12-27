@@ -11,6 +11,7 @@ import {
   getSectionMarkdown,
   getGettingStarted,
 } from '../../../app/utils/get-getting-started'
+import { getExampleMutator } from '../../../app/utils/get-example-mutator'
 import { getPlugin } from '../../../app/utils/get-plugin'
 import { getSetup } from '../../../app/utils/get-setup'
 
@@ -57,6 +58,37 @@ function createEntries(
 }
 
 /**
+ * Writes Getting started of a plugin with its setup, as the pages do.
+ *
+ * @param plugin - Plugin of the page.
+ * @param fields - Data that differs from a plugin with no peer dependencies but
+ *   Mootant, at the root of a site with an unknown address.
+ * @returns The page.
+ */
+function createGuide(
+  plugin: PluginData,
+  fields: Partial<Input> = {},
+): GettingStarted {
+  let { setup = getSetup(plugin, PACKAGE), mutators = createEntries(plugin) } =
+    fields
+  return getGettingStarted({
+    example: getExampleMutator(mutators, {
+      configFile: 'moopress.config.ts',
+      featuredMutator: null,
+      preset: setup.preset,
+    }),
+    package: { peerDependencies: { mootant: '^0.5.0' }, optionalPeers: [] },
+    title: 'Example Plugin',
+    site: null,
+    base: '/',
+    mutators,
+    plugin,
+    setup,
+    ...fields,
+  })
+}
+
+/**
  * Reads a plugin as the site does.
  *
  * @param presets - Presets of the plugin by name.
@@ -78,30 +110,6 @@ function createPlugin(
     },
     { configFile: 'moopress.config.ts', namespace: null, export: null },
   )
-}
-
-/**
- * Writes Getting started of a plugin with its setup, as the pages do.
- *
- * @param plugin - Plugin of the page.
- * @param fields - Data that differs from a plugin with no peer dependencies but
- *   Mootant, at the root of a site with an unknown address.
- * @returns The page.
- */
-function createGuide(
-  plugin: PluginData,
-  fields: Partial<Input> = {},
-): GettingStarted {
-  return getGettingStarted({
-    package: { peerDependencies: { mootant: '^0.5.0' }, optionalPeers: [] },
-    setup: getSetup(plugin, PACKAGE),
-    mutators: createEntries(plugin),
-    title: 'Example Plugin',
-    site: null,
-    base: '/',
-    plugin,
-    ...fields,
-  })
 }
 
 /**
@@ -803,18 +811,17 @@ describe('getGettingStarted', () => {
         'key-index',
       ],
     )
-    let guide = createGuide(plugin, {
-      mutators: createEntries(plugin, {
-        code: {
-          'key-index': ' items.map(item => <Row key={item.id} />)\n',
-          'effect-body': 'useEffect(() => {\n  connect()\n})',
-          'children-slot': '  <div>{children}</div>',
-          badge: '{count > 0 && <Badge />}',
-          context: 'useContext(Theme)',
-          handler: '',
-        },
-      }),
+    let mutators = createEntries(plugin, {
+      code: {
+        'key-index': ' items.map(item => <Row key={item.id} />)\n',
+        'effect-body': 'useEffect(() => {\n  connect()\n})',
+        'children-slot': '  <div>{children}</div>',
+        badge: '{count > 0 && <Badge />}',
+        context: 'useContext(Theme)',
+        handler: '',
+      },
     })
+    let guide = createGuide(plugin, { example: mutators[0], mutators })
     let section = getSection(guide, 'turn-off-a-mutator')
 
     expect(section.blocks[1]).toMatchObject({
@@ -832,6 +839,21 @@ describe('getGettingStarted', () => {
     expect(getSectionMarkdown(getSection(guide, 'run'))).toContain(
       'such as `example/badge`.',
     )
+  })
+
+  it('names one example in every section when its code takes a comment', () => {
+    let plugin = createPlugin({}, ['await-removal', 'catch-removal'])
+    let mutators = createEntries(plugin, {
+      code: { 'catch-removal': 'save().catch(log)' },
+    })
+    let guide = createGuide(plugin, { example: mutators[1], mutators })
+
+    expect(getSectionMarkdown(getSection(guide, 'run'))).toContain(
+      'such as `example/catch-removal`.',
+    )
+    expect(getSection(guide, 'turn-off-a-mutator').blocks[3]).toMatchObject({
+      code: '// mootant-ignore-next-line example/catch-removal: reason\nsave().catch(log)',
+    })
   })
 
   it.each([

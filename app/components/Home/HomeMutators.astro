@@ -21,11 +21,11 @@ interface Props {
   site: Site
 }
 
-let { mutators, setup } = Astro.props.site
+let { mutators, example } = Astro.props.site
 let home = getHomeMutators({
-  preset: setup.preset,
   base: data.base,
   mutators,
+  example,
 })
 ---
 
