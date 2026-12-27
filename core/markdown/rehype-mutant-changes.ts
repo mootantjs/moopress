@@ -37,7 +37,9 @@ export let rehypeMutantChanges: RehypePlugin = () => tree => {
 
 /**
  * Marks the rows of a table that has Code and Mutant columns. When a row has
- * several mutants, its code marks what the first one changes.
+ * several mutants, its code marks what the first one changes. Code next to an
+ * arrow in the Mutant column belongs to a pair of its own, not to the code of
+ * the row, so `markChanges` marks it.
  *
  * @param table - Table to mark.
  * @param titles - Titles of its columns.
@@ -57,8 +59,12 @@ function markTable(table: HastNode, titles: string[]): void {
       continue
     }
     let original = getText(code)
-    let mutants = getElements(cells[mutantColumn]).filter(child =>
-      isPlainCode(child),
+    let content = cells[mutantColumn]!.children!
+    let mutants = content.filter(
+      (child, position) =>
+        isPlainCode(child) &&
+        !isArrow(content[position - 1]) &&
+        !isArrow(content[position + 1]),
     )
     for (let [index, mutant] of mutants.entries()) {
       let range = getChangedRange(original, getText(mutant))

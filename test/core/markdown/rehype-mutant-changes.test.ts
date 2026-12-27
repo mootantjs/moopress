@@ -155,6 +155,27 @@ describe('rehypeMutantChanges', () => {
     )
   })
 
+  it('compares a pair in the Mutant column with itself, not with the code', async () => {
+    let { html } = await render(
+      [
+        '| Code | Mutant |',
+        '| --- | --- |',
+        '| `inside(d, a)` | `a` → `d ? NaN : a` |',
+        "| `between(a, '[]')` | `'[]'` -> `'(]'` and `'[]'` → `'[)'` |",
+        '| `a + b` | `a` → `b`, `a - b` |',
+      ].join('\n'),
+    )
+
+    expect(html.match(/<td>.*<\/td>/gu)).toStrictEqual([
+      '<td><code>inside(d, a)</code></td>',
+      '<td><code>a</code> → <code><ins>d ? NaN : </ins>a</code></td>',
+      "<td><code>between(a, '[]')</code></td>",
+      "<td><code>'<del>[</del>]'</code> -> <code>'<ins>(</ins>]'</code> and <code>'[<del>]</del>'</code> → <code>'[<ins>)</ins>'</code></td>",
+      '<td><code>a <del>+</del> b</code></td>',
+      '<td><code><del>a</del></code> → <code><ins>b</ins></code>, <code>a <ins>-</ins> b</code></td>',
+    ])
+  })
+
   it('marks only the code in the cells of a table', async () => {
     let renderWithId = await createRenderer({
       rehypePlugins: [rehypeAddId, rehypeMutantChanges],
